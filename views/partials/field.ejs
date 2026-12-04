@@ -1,0 +1,24 @@
+<%#
+  Labelled input with error and hint wiring.
+  params: name, label, type, value, errors, autocomplete, hint, required, inputmode, placeholder, maxlength, idPrefix
+%>
+<%
+  const err = (typeof errors !== 'undefined' && errors) ? errors[name] : null;
+  const hintText = typeof hint !== 'undefined' ? hint : null;
+  const id = 'f-' + (typeof idPrefix !== 'undefined' && idPrefix ? idPrefix : '') + name;
+  const described = [hintText ? id + '-hint' : null, err ? id + '-error' : null].filter(Boolean).join(' ');
+%>
+<div class="field">
+  <label for="<%= id %>"><%= label %><% if (typeof required !== 'undefined' && required) { %><span class="visually-hidden"> (required)</span><% } %></label>
+  <input id="<%= id %>" name="<%= name %>" type="<%= typeof type !== 'undefined' ? type : 'text' %>"
+         value="<%= typeof value !== 'undefined' && value !== null ? value : '' %>"
+         <% if (typeof autocomplete !== 'undefined') { %>autocomplete="<%= autocomplete %>"<% } %>
+         <% if (typeof inputmode !== 'undefined') { %>inputmode="<%= inputmode %>"<% } %>
+         <% if (typeof placeholder !== 'undefined') { %>placeholder="<%= placeholder %>"<% } %>
+         <% if (typeof maxlength !== 'undefined') { %>maxlength="<%= maxlength %>"<% } %>
+         <% if (typeof required !== 'undefined' && required) { %>required<% } %>
+         <% if (err) { %>aria-invalid="true"<% } %>
+         <% if (described) { %>aria-describedby="<%= described %>"<% } %>>
+  <% if (hintText) { %><p class="field__hint" id="<%= id %>-hint"><%= hintText %></p><% } %>
+  <% if (err) { %><p class="field__error" id="<%= id %>-error"><%= err %></p><% } %>
+</div>

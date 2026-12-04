@@ -1,0 +1,47 @@
+<%- include('head', { bodyClass: 'page-app' }) %>
+<%
+  const role = currentUser ? currentUser.role : null;
+  const links = [];
+  if (role === 'member') links.push(['/member', 'My membership'], ['/member/card', 'Member card'], ['/notifications', 'Notifications']);
+  if (role === 'staff') links.push(['/staff/check-in', 'Check in'], ['/staff', 'Front desk'], ['/members', 'Members'], ['/members/new', 'Register walk-in'], ['/notifications', 'Notes']);
+  if (role === 'owner') links.push(['/admin', 'Overview'], ['/staff/check-in', 'Check in'], ['/members', 'Members'], ['/admin/payments', 'Payments'], ['/admin/analytics', 'Analytics'], ['/admin/reports', 'Reports'], ['/admin/settings', 'Settings']);
+  const settingsArea = ['/admin/settings', '/admin/plans', '/admin/staff', '/admin/audit'];
+  // A moving scene behind each section's heading, from the same gym as the hero: the athlete
+  // where people work with members, other equipment elsewhere. Lazy-loaded, paused off-screen,
+  // a still image with reduced motion (public/js/scenes.js).
+  const sceneFor = (path) => {
+    if (/^\/admin\/(analytics|reports)/.test(path)) return 'appDumbbells';
+    if (/^\/admin\/payments|^\/payments/.test(path)) return 'appBench';
+    if (/^\/members/.test(path)) return 'appKettlebells';
+    if (/^\/admin\/(settings|plans|staff|audit)|^\/account/.test(path)) return 'appBench';
+    if (/^\/staff/.test(path)) return 'authJoin';
+    return 'authLogin'; // overview, member pages, notifications
+  };
+  const appScene = typeof scenes !== 'undefined' && scenes ? scenes[sceneFor(currentPath)] : null;
+  const isCurrent = (href) => currentPath === href || (href === '/members' && /^\/members\/(\d+|new)/.test(currentPath) && role === 'owner') || (href === '/members' && /^\/members\/\d+/.test(currentPath)) || (href === '/admin/settings' && settingsArea.includes(currentPath));
+%>
+<header class="app-header">
+  <div class="wrap app-header__inner">
+    <%- include('wordmark') %>
+    <nav class="app-nav" aria-label="Sections">
+      <% links.forEach(function (l) { %>
+      <a href="<%= l[0] %>"<%- isCurrent(l[0]) ? ' aria-current="page"' : '' %>><%= l[1] %></a>
+      <% }) %>
+    </nav>
+    <% if (currentUser) { %>
+    <div class="app-user">
+      <span class="app-user__name"><%= currentUser.full_name %></span>
+      <a class="text-link" href="/account/password">Password</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <button class="link-button" type="submit">Log out</button>
+      </form>
+    </div>
+    <% } %>
+  </div>
+</header>
+<main id="main" class="wrap app-main">
+  <% if (appScene) { %><div class="app-scene" aria-hidden="true"><%- include('scene-media', { scene: appScene, cls: 'scene-media--fill' }) %></div><% } %>
+  <% flashes.forEach(function (f) { %>
+  <p class="alert alert--<%= f.type === 'error' ? 'error' : 'success' %>" role="status"><%= f.message %></p>
+  <% }) %>

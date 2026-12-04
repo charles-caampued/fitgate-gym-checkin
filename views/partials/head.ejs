@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en-PH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title><%= pageTitle %></title>
+  <meta name="description" content="<%= brand.name %> — <%= brand.subtitle %>. Memberships, GCash or cash payments, and QR check-in.">
+  <meta name="theme-color" content="#090909">
+  <% if (typeof metaRefresh !== 'undefined' && metaRefresh) { %><meta http-equiv="refresh" content="<%= metaRefresh %>"><% } %>
+  <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <% if (vendor.fonts) { %><link rel="preload" href="/vendor/fonts/archivo-latin-wght.woff2" as="font" type="font/woff2" crossorigin><% } %>
+  <% if (vendor.css) { %>
+  <link rel="stylesheet" href="/css/app.css?v=<%= assetVersion %>">
+  <% } else { %>
+  <%# Before the first "npm run build:css" the source file still renders: it has no @apply. %>
+  <link rel="stylesheet" href="/css/input.css?v=<%= assetVersion %>">
+  <% } %>
+  <% if (typeof heroPreload !== 'undefined' && heroPreload) { %>
+  <link rel="preload" href="<%= heroPreload %>" as="image">
+  <% } %>
+</head>
+<body class="<%= bodyClass %>">
+<a class="skip-link" href="#main">Skip to content</a>

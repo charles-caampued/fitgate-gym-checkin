@@ -1,0 +1,10 @@
+<%#
+  params: state (active|expired|none|scheduled), accessUntil (iso), expiringSoon (bool), accountStatus
+%>
+<%
+  let cls = state, text;
+  if (typeof accountStatus !== 'undefined' && accountStatus && accountStatus !== 'active') { cls = accountStatus; text = accountStatus === 'suspended' ? 'Suspended' : 'Deactivated'; }
+  else if (state === 'active' && typeof expiringSoon !== 'undefined' && expiringSoon) { cls = 'expiring'; text = 'Ending soon'; }
+  else text = { active: 'Active', expired: 'Expired', none: 'Not paid', scheduled: 'Starts later' }[state] || state;
+%>
+<span class="pill pill--<%= cls %>"><%= text %></span>

@@ -1,0 +1,6 @@
+</main>
+<% if (typeof needsChart !== 'undefined' && needsChart && vendor.chart) { %><script src="/vendor/chart/chart.umd.js?v=<%= assetVersion %>" defer></script><% } %>
+<% if (typeof needsScanner !== 'undefined' && needsScanner && vendor.scanner) { %><script src="/vendor/html5-qrcode/html5-qrcode.min.js?v=<%= assetVersion %>" defer></script><% } %>
+<script type="module" src="/js/app.js?v=<%= assetVersion %>"></script>
+</body>
+</html>

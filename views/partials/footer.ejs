@@ -1,0 +1,18 @@
+<footer class="site-footer">
+  <div class="wrap site-footer__inner">
+    <div>
+      <p><strong><%= brand.name %></strong> — <%= brand.subtitle %></p>
+      <p>© <%= year %> <%= typeof gym !== 'undefined' ? gym.name : brand.name %>.<% if (demoMode) { %> Demo build: prices, contact details and sample content are placeholders.<% } %></p>
+    </div>
+    <nav aria-label="Footer">
+      <ul role="list">
+        <li><a href="/#plans">Plans</a></li>
+        <li><a href="/#faq">FAQ</a></li>
+        <li><a href="/#contact">Contact</a></li>
+        <li><a href="/login">Log in</a></li>
+        <li><a href="/register">Join</a></li>
+        <li><a href="/architecture">System architecture</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>

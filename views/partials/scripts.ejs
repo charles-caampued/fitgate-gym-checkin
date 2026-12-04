@@ -1,0 +1,7 @@
+<% if (vendor.gsap) { %>
+<script src="/vendor/gsap/gsap.min.js?v=<%= assetVersion %>" defer></script>
+<% if (vendor.scrollTrigger) { %><script src="/vendor/gsap/ScrollTrigger.min.js?v=<%= assetVersion %>" defer></script><% } %>
+<% } %>
+<script type="module" src="/js/site.js?v=<%= assetVersion %>"></script>
+</body>
+</html>
