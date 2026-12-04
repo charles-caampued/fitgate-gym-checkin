@@ -1,0 +1,81 @@
+<%- include('../partials/app-start') %>
+<%
+  const r = report;
+  const presets = [['7d', 'Last 7 days'], ['30d', 'Last 30 days'], ['90d', 'Last 90 days']];
+  const chartData = {
+    hours: r.attendance.byHour.map(function (h) { return { label: h.label, value: h.visits }; }),
+    days: r.attendance.byDay.map(function (d) { return { label: d.day, visits: d.visits, visitors: d.visitors }; }),
+    revenue: r.revenue.byDay.map(function (d) { return { label: d.day, cash: d.cash / 100, gcash: d.gcash / 100 }; }),
+  };
+%>
+<div class="page-head">
+  <div>
+    <h1>Analytics</h1>
+    <p><%= r.range.fromDate %> to <%= r.range.toDate %> (Manila time). Counted from check-ins and completed payments in the database.</p>
+  </div>
+</div>
+<form class="toolbar" method="get" action="/admin/analytics">
+  <nav class="segmented" aria-label="Date range">
+    <% presets.forEach(function (p) { %><a href="/admin/analytics?range=<%= p[0] %>" aria-current="<%= r.range.key === p[0] ? 'true' : 'false' %>"><%= p[1] %></a><% }) %>
+  </nav>
+  <div class="field"><label for="from">From</label><input id="from" type="date" name="from" value="<%= r.range.fromDate %>"></div>
+  <div class="field"><label for="to">To</label><input id="to" type="date" name="to" value="<%= r.range.toDate %>"></div>
+  <button class="btn btn--ghost" type="submit">Apply</button>
+</form>
+
+<div class="stats">
+  <div class="stat"><span class="stat__label">Visits</span><span class="stat__value figure"><%= r.attendance.totals.visits %></span></div>
+  <div class="stat"><span class="stat__label">Different members</span><span class="stat__value figure"><%= r.attendance.totals.visitors %></span></div>
+  <div class="stat"><span class="stat__label">Average session</span><span class="stat__value figure"><%= r.attendance.totals.avgMinutes ? r.attendance.totals.avgMinutes + 'm' : '—' %></span></div>
+  <div class="stat"><span class="stat__label">Revenue (completed)</span><span class="stat__value figure stat__value--volt"><%= r.revenue.totals.paidLabel %></span></div>
+</div>
+
+<section class="panel" aria-labelledby="peak-title">
+  <div class="panel__head">
+    <h2 id="peak-title">Busiest hours</h2>
+    <span class="muted"><%= r.attendance.peakHours.length ? 'Peak: ' + r.attendance.peakHours.join(', ') : 'No visits in this range' %><%= r.attendance.quietestHours.length ? ' · Quietest open hours: ' + r.attendance.quietestHours.join(', ') : '' %></span>
+  </div>
+  <p class="field__hint">Check-ins that started in each hour of the day. This counts arrivals, not how many people were inside.</p>
+  <div class="chart" data-chart="hours" role="img" aria-label="Bar chart of check-ins by hour of day. <%= r.attendance.peakHours.length ? 'Busiest: ' + r.attendance.peakHours.join(', ') + '.' : 'No visits.' %>"><canvas></canvas></div>
+  <details class="chart-table"><summary>Show as a table</summary>
+    <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Hour</th><th scope="col">Check-ins</th></tr></thead><tbody>
+    <% r.attendance.byHour.forEach(function (h) { %><tr><td><%= h.label %></td><td class="num"><%= h.visits %></td></tr><% }) %>
+    </tbody></table></div>
+  </details>
+</section>
+
+<div class="dash-grid">
+  <section class="panel" aria-labelledby="daily-title">
+    <div class="panel__head"><h2 id="daily-title">Visits per day</h2></div>
+    <div class="chart" data-chart="days" role="img" aria-label="Line chart of visits and different members per day"><canvas></canvas></div>
+    <details class="chart-table"><summary>Show as a table</summary>
+      <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Date</th><th scope="col">Visits</th><th scope="col">Members</th></tr></thead><tbody>
+      <% r.attendance.byDay.forEach(function (d) { %><tr><td class="num"><%= d.day %></td><td class="num"><%= d.visits %></td><td class="num"><%= d.visitors %></td></tr><% }) %>
+      </tbody></table></div>
+    </details>
+  </section>
+  <section class="panel" aria-labelledby="freq-title">
+    <div class="panel__head"><h2 id="freq-title">Most frequent members</h2></div>
+    <% if (r.attendance.frequent.length === 0) { %><p class="empty">No visits in this range.</p><% } else { %>
+    <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Member</th><th scope="col">Visits</th></tr></thead><tbody>
+    <% r.attendance.frequent.forEach(function (f) { %><tr><td><a href="/members/<%= f.id %>"><%= f.full_name %></a> <span class="code"><%= f.member_code %></span></td><td class="num"><%= f.visits %></td></tr><% }) %>
+    </tbody></table></div>
+    <% } %>
+  </section>
+</div>
+
+<section class="panel" aria-labelledby="rev-title">
+  <div class="panel__head">
+    <h2 id="rev-title">Revenue by day</h2>
+    <span class="muted">Cash <%= fmt.peso(r.revenue.totals.cash) %> · GCash <%= fmt.peso(r.revenue.totals.gcash) %> · <%= r.revenue.totals.paidCount %> completed, <%= r.revenue.totals.pendingCount %> pending, <%= r.revenue.totals.unsuccessfulCount %> not completed</span>
+  </div>
+  <p class="field__hint">Completed payments only, by the date they were confirmed. Pending GCash payments are not counted as revenue.</p>
+  <div class="chart" data-chart="revenue" role="img" aria-label="Stacked bar chart of cash and GCash revenue per day"><canvas></canvas></div>
+  <details class="chart-table"><summary>Show as a table</summary>
+    <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Date</th><th scope="col">Cash</th><th scope="col">GCash</th></tr></thead><tbody>
+    <% r.revenue.byDay.forEach(function (d) { %><tr><td class="num"><%= d.day %></td><td class="num"><%= fmt.peso(d.cash) %></td><td class="num"><%= fmt.peso(d.gcash) %></td></tr><% }) %>
+    </tbody></table></div>
+  </details>
+</section>
+<script type="application/json" id="chart-data"><%- JSON.stringify(chartData).replace(/</g, '\\u003c') %></script>
+<%- include('../partials/app-end', { needsChart: true }) %>
