@@ -1,0 +1,44 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main id="main" class="auth">
+  <div class="auth__visual" aria-hidden="true">
+    <% if (scenes.authJoin) { %><%- include('../partials/scene-media', { scene: scenes.authJoin, cls: 'scene-media--fill' }) %><% } else { %><%- include('../partials/scene-opening') %><% } %>
+    <div class="hero__shade"></div>
+    <div class="auth__visual-copy"><p><%= brand.hero.reveal.headline.join(' ') %></p></div>
+  </div>
+  <div class="auth__panel">
+    <form class="auth__form" method="post" action="/register" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <h1 class="auth__title">Become a member</h1>
+      <p class="auth__sub">Create your account, then pay at the front desk (cash) or online with GCash. Your plan starts when the payment is confirmed.</p>
+
+      <% if (error) { %><p class="alert alert--error form-error" role="alert"><%= error %></p><% } %>
+
+      <%- include('../partials/field', { name: 'full_name', label: 'Full name', value: values.full_name, autocomplete: 'name', required: true, maxlength: 120 }) %>
+      <div class="field-row">
+        <%- include('../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, autocomplete: 'email', required: true }) %>
+        <%- include('../partials/field', { name: 'phone', label: 'Mobile number (optional)', type: 'tel', value: values.phone, autocomplete: 'tel', inputmode: 'tel', placeholder: '0917 123 4567' }) %>
+      </div>
+      <%- include('../partials/field', { name: 'password', label: 'Password', type: 'password', value: '', autocomplete: 'new-password', required: true, hint: 'At least 10 characters. A short sentence works well.' }) %>
+      <%- include('../partials/field', { name: 'member_code', label: 'Member ID (only if you registered at the front desk)', value: values.member_code, placeholder: 'FG-000123', hint: 'Leave empty if this is your first time.' }) %>
+
+      <fieldset class="field">
+        <legend>Plan you want</legend>
+        <div class="plan-choice">
+          <% plans.forEach(function (p) { %>
+          <label>
+            <input type="radio" name="plan" value="<%= p.code %>" <%= p.code === selectedPlan ? 'checked' : '' %>>
+            <span><%= p.name %></span>
+            <span class="plan-mini__price"><%= p.price %><span class="plan-mini__per"><%= p.per %></span></span>
+          </label>
+          <% }) %>
+        </div>
+        <p class="field__hint">You choose and pay after creating your account. Nothing is charged now.</p>
+      </fieldset>
+
+      <button class="btn btn--volt auth__submit" type="submit">Create account</button>
+      <p class="auth__alt">Already a member? <a class="text-link" href="/login">Log in</a></p>
+    </form>
+  </div>
+</main>
+<%- include('../partials/scripts') %>
