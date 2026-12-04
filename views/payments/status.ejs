@@ -1,0 +1,34 @@
+<%- include('../partials/app-start', { metaRefresh: payment.status === 'pending' ? 5 : null }) %>
+<div class="page-head">
+  <div>
+    <h1>
+      <% if (payment.status === 'paid') { %>Payment confirmed
+      <% } else if (payment.status === 'pending') { %>Confirming your payment
+      <% } else { %>Payment not completed<% } %>
+    </h1>
+    <p><%= payment.plan_name_snapshot %> · <%= fmt.peso(payment.amount_centavos) %> · <span class="code"><%= payment.reference %></span></p>
+  </div>
+</div>
+<div role="status" aria-live="polite">
+<% if (payment.status === 'paid') { %>
+  <p class="alert alert--success">Received on <%= fmt.dateTime(payment.paid_at) %>. Receipt <strong><%= payment.receipt_number %></strong>. Your membership is updated.</p>
+  <div class="page-head__actions">
+    <a class="btn btn--volt" href="/payments/<%= payment.id %>/receipt">View receipt</a>
+    <a class="btn btn--ghost" href="/dashboard">Back to dashboard</a>
+  </div>
+<% } else if (payment.status === 'pending') { %>
+  <p class="alert alert--secret">Test payment (Xendit test mode): no real money moves.</p>
+  <p class="alert">We are waiting for GCash to confirm. This page checks again every few seconds.<% if (claimedResult === 'success') { %> Your membership updates only after GCash confirms the payment with us.<% } %></p>
+  <div class="page-head__actions">
+    <a class="btn btn--ghost" href="/payments/<%= payment.reference %>/return">Check now</a>
+    <form method="post" action="/payments/<%= payment.reference %>/cancel" data-confirm="Cancel this GCash payment? If you already approved it in GCash, it will still be counted.">
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <button class="btn btn--ghost" type="submit">Cancel payment</button>
+    </form>
+  </div>
+<% } else { %>
+  <p class="alert alert--error">The payment <%= payment.status === 'expired' ? 'timed out' : payment.status === 'cancelled' ? 'was cancelled' : 'did not go through' %>. No membership time was added. You can try again or pay in cash at the front desk.</p>
+  <div class="page-head__actions"><a class="btn btn--volt" href="/dashboard">Back to dashboard</a></div>
+<% } %>
+</div>
+<%- include('../partials/app-end') %>

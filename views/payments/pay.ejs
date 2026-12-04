@@ -1,0 +1,21 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div>
+    <h1>Pay with GCash</h1>
+    <p><%= payment.plan_name_snapshot %> for <%= member.name %> (<span class="code"><%= member.code %></span>)</p>
+  </div>
+</div>
+<section class="summary" aria-label="Amount due">
+  <div>
+    <p><span class="summary__big figure"><%= fmt.peso(payment.amount_centavos) %></span></p>
+    <h2>Reference <span class="code"><%= payment.reference %></span></h2>
+    <p>You will approve the payment in GCash. The link works for about 15 minutes. Nothing is charged until you confirm in the GCash app.</p>
+  </div>
+</section>
+<div class="page-head__actions">
+  <a class="btn btn--volt" href="<%= payment.provider_checkout_url %>" rel="noopener">Continue to GCash</a>
+  <a class="btn btn--ghost" href="/payments/<%= payment.reference %>/return">I already paid, check status</a>
+</div>
+<p class="field__hint">Never share your GCash PIN or one-time code with gym staff. FITGATE never asks for them.</p>
+<% if (payment.provider === 'mock') { %><p class="alert alert--secret">Demo simulator: no real GCash payment will be made.</p><% } else { %><p class="alert alert--secret">Test payment: FitGate uses Xendit in test mode for this ELEC3 project. Xendit's test checkout moves no real money.</p><% } %>
+<%- include('../partials/app-end') %>

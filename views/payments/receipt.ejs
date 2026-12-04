@@ -1,0 +1,27 @@
+<%- include('../partials/app-start') %>
+<article class="receipt" aria-labelledby="r-title">
+  <header class="receipt__head">
+    <div>
+      <p class="member-card__brand"><%= brand.name %></p>
+      <h1 id="r-title">Payment receipt</h1>
+    </div>
+    <p class="receipt__no code"><%= payment.receipt_number %></p>
+  </header>
+  <dl class="dl">
+    <dt>Member</dt><dd><%= member.name %> (<span class="code"><%= member.code %></span>)</dd>
+    <dt>Plan</dt><dd><%= payment.plan_name_snapshot %></dd>
+    <dt>Amount</dt><dd class="num"><strong><%= fmt.peso(payment.amount_centavos) %></strong></dd>
+    <dt>Method</dt><dd><%= payment.method === 'gcash' ? 'GCash (via Xendit)' : 'Cash at the front desk' %></dd>
+    <dt>Status</dt><dd>Paid</dd>
+    <dt>Paid on</dt><dd><%= fmt.dateTime(payment.paid_at) %></dd>
+    <% if (period) { %><dt>Access</dt><dd><%= fmt.dateTime(period.starts_at) %> to <%= fmt.dateTime(period.ends_at) %></dd><% } %>
+    <dt>Reference</dt><dd class="code"><%= payment.reference %></dd>
+    <% if (payment.provider_payment_id) { %><dt>GCash transaction</dt><dd class="code"><%= payment.provider_payment_id %></dd><% } %>
+  </dl>
+  <p class="field__hint">Acknowledgement of payment for gym membership. This is not an official BIR receipt or invoice.</p>
+  <div class="page-head__actions receipt__actions">
+    <button class="btn btn--volt" type="button" data-print>Print or save as PDF</button>
+    <a class="btn btn--ghost" href="/dashboard">Back to dashboard</a>
+  </div>
+</article>
+<%- include('../partials/app-end') %>
