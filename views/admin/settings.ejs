@@ -1,0 +1,49 @@
+<%- include('../partials/app-start') %>
+<%- include('../partials/settings-nav') %>
+<div class="page-head">
+  <div>
+    <h1>Gym settings</h1>
+    <p>Shown on the public website and used by check-in. Changes are recorded in the audit log.</p>
+  </div>
+</div>
+<form class="form form--wide" method="post" action="/admin/settings" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+  <% if (error) { %><p class="alert alert--error" role="alert"><%= error %></p><% } %>
+  <fieldset class="fieldset"><legend>Gym details</legend>
+    <%- include('../partials/field', { name: 'gym_name', label: 'Gym name', value: values.gym_name, required: true, maxlength: 60 }) %>
+    <%- include('../partials/field', { name: 'tagline', label: 'Short description', value: values.tagline, maxlength: 80 }) %>
+    <%- include('../partials/field', { name: 'address', label: 'Address', value: values.address, maxlength: 200 }) %>
+    <div class="field-row">
+      <%- include('../partials/field', { name: 'contact_phone', label: 'Phone', value: values.contact_phone }) %>
+      <%- include('../partials/field', { name: 'contact_email', label: 'Email', type: 'email', value: values.contact_email }) %>
+    </div>
+  </fieldset>
+  <fieldset class="fieldset"><legend>Opening hours</legend>
+    <%- include('../partials/field', { name: 'open_days', label: 'Open days', value: values.open_days, required: true, hint: 'For example Mon–Sun or Mon–Sat.' }) %>
+    <div class="field-row">
+      <%- include('../partials/field', { name: 'opens_at', label: 'Opens', type: 'time', value: values.opens_at, required: true }) %>
+      <%- include('../partials/field', { name: 'closes_at', label: 'Closes', type: 'time', value: values.closes_at, required: true, hint: 'Same as opening time means open 24 hours.' }) %>
+    </div>
+  </fieldset>
+  <fieldset class="fieldset"><legend>Capacity and crowd levels</legend>
+    <div class="field-row">
+      <%- include('../partials/field', { name: 'capacity', label: 'Capacity (people at once)', type: 'number', value: values.capacity, required: true, inputmode: 'numeric' }) %>
+      <%- include('../partials/field', { name: 'stale_visit_hours', label: 'Flag visits open longer than (hours)', type: 'number', value: values.stale_visit_hours, required: true, inputmode: 'numeric' }) %>
+    </div>
+    <div class="field-row">
+      <%- include('../partials/field', { name: 'quiet_below_pct', label: '"Quiet" below (% full)', type: 'number', value: values.quiet_below_pct, required: true, inputmode: 'numeric' }) %>
+      <%- include('../partials/field', { name: 'busy_from_pct', label: '"Busy" from (% full)', type: 'number', value: values.busy_from_pct, required: true, inputmode: 'numeric' }) %>
+    </div>
+    <fieldset class="field">
+      <legend>When the gym is full</legend>
+      <div class="plan-choice">
+        <label><input type="radio" name="capacity_policy" value="warn" <%= values.capacity_policy === 'warn' ? 'checked' : '' %>><span>Warn the desk; staff may let someone in (recorded)</span><span></span></label>
+        <label><input type="radio" name="capacity_policy" value="block" <%= values.capacity_policy === 'block' ? 'checked' : '' %>><span>Block check-in until someone leaves</span><span></span></label>
+      </div>
+      <% if (errors.capacity_policy) { %><p class="field__error"><%= errors.capacity_policy %></p><% } %>
+    </fieldset>
+    <div class="field"><label><input type="checkbox" name="show_public_crowd" value="on" <%= values.show_public_crowd ? 'checked' : '' %>> Show the live crowd count on the public website (numbers only)</label></div>
+  </fieldset>
+  <button class="btn btn--volt" type="submit">Save settings</button>
+</form>
+<%- include('../partials/app-end') %>
