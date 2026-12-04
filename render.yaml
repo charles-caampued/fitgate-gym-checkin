@@ -1,0 +1,48 @@
+# Render Blueprint — Option A: free academic demo (EPHEMERAL DATA).
+# The free web service has no persistent disk: the SQLite file is rebuilt from
+# migrations + seed on every deploy/restart, so any records created are lost.
+# See README "Deployment" for Option B (paid instance + persistent disk).
+services:
+  - type: web
+    name: fitgate
+    runtime: node
+    plan: free
+    # --include=dev: NODE_ENV=production would otherwise skip Tailwind (a devDependency), and the
+    # postinstall build step (scripts/build.js) needs it to compile public/css/app.css.
+    buildCommand: npm ci --include=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: DB_PATH
+        value: ./data/fitgate.sqlite
+      - key: TRUST_PROXY
+        value: "true"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_BASE_URL
+        sync: false
+      # Demo logins for the presentation (set in the dashboard; leave empty to skip demo accounts)
+      - key: DEMO_OWNER_PASSWORD
+        sync: false
+      - key: DEMO_STAFF_PASSWORD
+        sync: false
+      - key: DEMO_MEMBER_PASSWORD
+        sync: false
+      # xendit when test keys are set; none hides GCash; mock only with DEMO_MODE + ALLOW_PAYMENT_SIMULATOR
+      - key: PAYMENT_PROVIDER
+        value: xendit
+      # set to true together with PAYMENT_PROVIDER=mock to demo GCash without Xendit keys
+      - key: ALLOW_PAYMENT_SIMULATOR
+        value: "false"
+      - key: XENDIT_SECRET_KEY
+        sync: false
+      - key: XENDIT_WEBHOOK_TOKEN
+        sync: false
+      - key: QR_PROVIDER
+        value: goqr
