@@ -1,0 +1,256 @@
+# npm run test:slop  (node --test ai-slop/run-both.js) — authoring environment, 2026-12-02T06:04Z, Node v22.23.5
+# Same 11 cases against both versions. Expected values come from docs/STAGE0_SPEC.md §8.1, not from either implementation.
+# This command exits with failures ON PURPOSE (the slop version fails). It is not part of npm test.
+
+▶ engineered version
+  ✔ monthly plan ends on the same Manila date and time next month (0.821584ms)
+  ✔ monthly from January 31 is clamped to February 28 (0.145354ms)
+  ✔ monthly from January 31 in a leap year ends February 29 (0.079275ms)
+  ✔ annual from February 29 ends February 28 next year (0.154053ms)
+  ✔ annual in a year with February 29 still ends on the same date (0.074964ms)
+  ✔ a day pass bought at 8 PM Manila ends at the next Manila midnight (0.087492ms)
+  ✔ an early renewal starts when current access ends (no lost days) (0.078426ms)
+  ✔ a late renewal starts at the payment time (0.128119ms)
+  ✔ access ends exactly at the end time (end is exclusive) (0.137331ms)
+  ✔ a period that has not started yet does not allow entry (0.192581ms)
+  ✔ an unknown plan is rejected instead of guessed (0.262041ms)
+✔ engineered version (2.932736ms)
+▶ slop version
+  ✖ monthly plan ends on the same Manila date and time next month (0.708843ms)
+  ✖ monthly from January 31 is clamped to February 28 (0.152267ms)
+  ✖ monthly from January 31 in a leap year ends February 29 (0.726455ms)
+  ✔ annual from February 29 ends February 28 next year (0.041756ms)
+  ✖ annual in a year with February 29 still ends on the same date (0.07279ms)
+  ✖ a day pass bought at 8 PM Manila ends at the next Manila midnight (0.065415ms)
+  ✖ an early renewal starts when current access ends (no lost days) (0.116266ms)
+  ✔ a late renewal starts at the payment time (0.033679ms)
+  ✖ access ends exactly at the end time (end is exclusive) (0.096549ms)
+  ✖ a period that has not started yet does not allow entry (0.050191ms)
+  ✖ an unknown plan is rejected instead of guessed (0.151085ms)
+✖ slop version (2.397156ms)
+ℹ tests 22
+ℹ suites 2
+ℹ pass 13
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 67.298445
+
+✖ failing tests:
+
+test at ai-slop/run-both.js:84:39
+✖ monthly plan ends on the same Manila date and time next month (0.708843ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-02-14T02:00:00.000Z'
+  - '2026-02-15T02:00:00.000Z'
+              ^
+  
+      at file:///home/claude/fitgate/ai-slop/run-both.js:43:12
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at node:internal/test_runner/test:1440:71
+      at node:internal/per_context/primordials:466:82
+      at new Promise (<anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:435:3)
+      at node:internal/per_context/primordials:466:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-02-14T02:00:00.000Z',
+    expected: '2026-02-15T02:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ai-slop/run-both.js:84:39
+✖ monthly from January 31 is clamped to February 28 (0.152267ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2027-03-02T02:00:00.000Z'
+  - '2027-02-28T02:00:00.000Z'
+           ^
+  
+      at file:///home/claude/fitgate/ai-slop/run-both.js:46:12
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1442:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2027-03-02T02:00:00.000Z',
+    expected: '2027-02-28T02:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ai-slop/run-both.js:84:39
+✖ monthly from January 31 in a leap year ends February 29 (0.726455ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2028-03-01T02:00:00.000Z'
+  - '2028-02-29T02:00:00.000Z'
+           ^
+  
+      at file:///home/claude/fitgate/ai-slop/run-both.js:49:12
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2028-03-01T02:00:00.000Z',
+    expected: '2028-02-29T02:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ai-slop/run-both.js:84:39
+✖ annual in a year with February 29 still ends on the same date (0.07279ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2028-05-31T02:00:00.000Z'
+  - '2028-06-01T02:00:00.000Z'
+           ^
+  
+      at file:///home/claude/fitgate/ai-slop/run-both.js:55:12
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2028-05-31T02:00:00.000Z',
+    expected: '2028-06-01T02:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ai-slop/run-both.js:84:39
+✖ a day pass bought at 8 PM Manila ends at the next Manila midnight (0.065415ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-12-03T12:00:00.000Z'
+  - '2026-12-02T16:00:00.000Z'
+              ^
+  
+      at file:///home/claude/fitgate/ai-slop/run-both.js:58:12
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-03T12:00:00.000Z',
+    expected: '2026-12-02T16:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ai-slop/run-both.js:84:39
+✖ an early renewal starts when current access ends (no lost days) (0.116266ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2026-12-01T02:00:00.000Z'
+  - '2026-12-10T02:00:00.000Z'
+             ^
+  
+      at file:///home/claude/fitgate/ai-slop/run-both.js:62:12
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2026-12-01T02:00:00.000Z',
+    expected: '2026-12-10T02:00:00.000Z',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ai-slop/run-both.js:84:39
+✖ access ends exactly at the end time (end is exclusive) (0.096549ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at p.startsAt (file:///home/claude/fitgate/ai-slop/run-both.js:70:12)
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ai-slop/run-both.js:84:39
+✖ a period that has not started yet does not allow entry (0.050191ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  true !== false
+  
+      at file:///home/claude/fitgate/ai-slop/run-both.js:75:12
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: true,
+    expected: false,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ai-slop/run-both.js:84:39
+✖ an unknown plan is rejected instead of guessed (0.151085ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception (TypeError).
+      at CASES (file:///home/claude/fitgate/ai-slop/run-both.js:78:12)
+      at TestContext.<anonymous> (file:///home/claude/fitgate/ai-slop/run-both.js:84:57)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Suite.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }

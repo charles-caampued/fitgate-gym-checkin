@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FitGate - Gym Check-in</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      padding: 40px;
+      width: 600px;
+      text-align: center;
+    }
+    h1 { color: #333; margin-bottom: 10px; font-size: 2.5em; }
+    .subtitle { color: #999; margin-bottom: 30px; }
+    input {
+      width: 100%;
+      padding: 15px;
+      border: 2px solid #eee;
+      border-radius: 10px;
+      font-size: 18px;
+      margin-bottom: 20px;
+      outline: none;
+    }
+    button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    button:hover { transform: scale(1.05); }
+    .stats { display: flex; justify-content: space-around; margin-top: 30px; }
+    .stat { padding: 20px; }
+    .stat-number { font-size: 2em; font-weight: bold; color: #667eea; }
+    .stat-label { color: #bbb; font-size: 0.9em; }
+    .result { margin-top: 20px; padding: 15px; border-radius: 10px; display: none; }
+    .success { background: #d4edda; color: #155724; }
+    .error { background: #f8d7da; color: #721c24; }
+    .recent { margin-top: 30px; text-align: left; }
+    .recent h3 { color: #333; margin-bottom: 10px; }
+    .recent-item { padding: 10px; border-bottom: 1px solid #f0f0f0; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏋️ FitGate</h1>
+    <p class="subtitle">Gym Membership Check-in System</p>
+
+    <input type="text" id="memberId" placeholder="Enter Member ID">
+    <button onclick="checkIn()">Check In</button>
+    <button onclick="scanQR()">📷 Scan QR</button>
+
+    <div id="result" class="result"></div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-number">127</div>
+        <div class="stat-label">Total Members</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number">42</div>
+        <div class="stat-label">Checked In Today</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number">5</div>
+        <div class="stat-label">Expiring Soon</div>
+      </div>
+    </div>
+
+    <div class="recent">
+      <h3>Recent Check-ins</h3>
+      <div class="recent-item">John Doe - 8:30 AM</div>
+      <div class="recent-item">Jane Smith - 8:15 AM</div>
+      <div class="recent-item">Mike Johnson - 7:45 AM</div>
+    </div>
+  </div>
+
+  <script>
+
+    const members = {
+      'M001': { name: 'John Doe', plan: 'monthly', expiry: '2026-12-31' },
+      'M002': { name: 'Jane Smith', plan: 'annual', expiry: '2027-06-15' },
+      'M003': { name: 'Mike Johnson', plan: 'daily', expiry: '2026-11-01' },
+    };
+
+    function checkIn() {
+      const id = document.getElementById('memberId').value;
+      const result = document.getElementById('result');
+      const member = members[id];
+
+      if (member) {
+        const today = new Date();
+        const expiry = new Date(member.expiry);
+        if (today <= expiry) {
+          result.className = 'result success';
+          result.innerHTML = '✅ Welcome, ' + member.name + '! Check-in successful.';
+        } else {
+          result.className = 'result error';
+          result.innerHTML = '❌ Membership expired for ' + member.name;
+        }
+      } else {
+        result.className = 'result error';
+        result.innerHTML = '❌ Member not found';
+      }
+      result.style.display = 'block';
+    }
+
+    function scanQR() {
+      alert('QR Scanner coming soon!');
+    }
+  </script>
+</body>
+</html>
