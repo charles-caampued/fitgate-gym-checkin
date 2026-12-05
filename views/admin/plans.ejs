@@ -1,0 +1,34 @@
+<%- include('../partials/app-start') %>
+<%- include('../partials/settings-nav') %>
+<div class="page-head">
+  <div>
+    <h1>Plans and prices</h1>
+    <p>Prices are in pesos. Changes apply to new payments only; past payments keep the price they were paid at.</p>
+  </div>
+</div>
+<% if (error) { %><p class="alert alert--error" role="alert"><%= error %></p><% } %>
+<% plans.forEach(function (p) {
+     const mine = editing === p.id;
+     const v = mine ? values : { name: p.name, description: p.description, price: (p.price_centavos / 100).toFixed(2), is_active: p.is_active ? 'on' : '' };
+     const errs = mine ? errors : {};
+%>
+<section class="panel" aria-labelledby="plan-<%= p.id %>">
+  <div class="panel__head">
+    <h2 id="plan-<%= p.id %>"><%= p.name %> <span class="muted">· <%= { day: 'one calendar day', month: 'one calendar month', year: 'one calendar year' }[p.duration_unit] %></span></h2>
+    <span><%= p.price %><% if (p.is_demo_price) { %> <span class="muted">(demo price)</span><% } %></span>
+  </div>
+  <form class="form" method="post" action="/admin/plans/<%= p.id %>" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+    <div class="field-row">
+      <%- include('../partials/field', { idPrefix: 'p' + p.id + '-', name: 'name', label: 'Name', value: v.name, errors: errs, required: true, maxlength: 40 }) %>
+      <%- include('../partials/field', { idPrefix: 'p' + p.id + '-', name: 'price', label: 'Price (₱)', value: v.price, errors: errs, inputmode: 'decimal', required: true }) %>
+    </div>
+    <%- include('../partials/field', { idPrefix: 'p' + p.id + '-', name: 'description', label: 'Description', value: v.description, errors: errs, maxlength: 240 }) %>
+    <div class="field">
+      <label><input type="checkbox" name="is_active" value="on" id="p<%= p.id %>-active" <%= v.is_active ? 'checked' : '' %>> On sale (shown on the website and at the desk)</label>
+    </div>
+    <button class="btn btn--volt btn--small" type="submit">Save <%= p.name %></button>
+  </form>
+</section>
+<% }) %>
+<%- include('../partials/app-end') %>

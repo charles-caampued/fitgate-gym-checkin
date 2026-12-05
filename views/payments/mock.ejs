@@ -1,0 +1,19 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div>
+    <h1>GCash simulator</h1>
+    <p>Local test mode. No money moves and nothing is sent to GCash or Xendit.</p>
+  </div>
+</div>
+<p class="alert alert--secret">This page stands in for the GCash approval screen so the payment flow can be demonstrated without Xendit keys. It is switched off unless <code>PAYMENT_PROVIDER=mock</code>; on a deployed demo it also needs <code>DEMO_MODE=true</code> and <code>ALLOW_PAYMENT_SIMULATOR=true</code>.</p>
+<dl class="dl">
+  <dt>Member</dt><dd><%= member.name %> (<span class="code"><%= member.code %></span>)</dd>
+  <dt>Plan</dt><dd><%= payment.plan_name_snapshot %></dd>
+  <dt>Amount</dt><dd><%= fmt.peso(payment.amount_centavos) %></dd>
+  <dt>Reference</dt><dd class="code"><%= payment.reference %></dd>
+</dl>
+<div class="page-head__actions">
+  <form method="post" action="/payments/mock/<%= payment.reference %>"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><input type="hidden" name="outcome" value="success"><button class="btn btn--volt" type="submit">Simulate approved payment</button></form>
+  <form method="post" action="/payments/mock/<%= payment.reference %>"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><input type="hidden" name="outcome" value="failure"><button class="btn btn--ghost" type="submit">Simulate declined payment</button></form>
+</div>
+<%- include('../partials/app-end') %>

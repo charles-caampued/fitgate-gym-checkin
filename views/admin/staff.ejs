@@ -1,0 +1,59 @@
+<%- include('../partials/app-start') %>
+<%- include('../partials/settings-nav') %>
+<div class="page-head">
+  <div>
+    <h1>Staff accounts</h1>
+    <p>Front-desk staff can register members, record payments and check people in. They cannot change prices, staff or settings.</p>
+  </div>
+</div>
+
+<% if (created) { %>
+<div class="alert alert--secret" role="status">
+  <p><strong>Account created for <%= created.email %>.</strong> Give them this temporary password now. It is shown only once and they must change it when they first log in:</p>
+  <p><code><%= created.temporaryPassword %></code></p>
+</div>
+<% } %>
+
+<div class="dash-grid">
+  <section class="panel" aria-labelledby="list-title">
+    <div class="panel__head"><h2 id="list-title">Team</h2></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Last login</th><th scope="col"><span class="visually-hidden">Change status</span></th></tr></thead>
+      <tbody>
+      <% staff.forEach(function (s) { %>
+        <tr>
+          <td><%= s.full_name %><br><span class="muted"><%= s.email %></span></td>
+          <td><%= s.role === 'owner' ? 'Owner' : 'Staff' %></td>
+          <td><span class="pill pill--<%= s.account_status === 'active' ? 'active' : s.account_status %>"><%= s.account_status %></span><% if (s.must_change_password) { %><br><span class="muted">Temporary password</span><% } %></td>
+          <td class="num"><%= fmt.dateTime(s.last_login_at) %></td>
+          <td>
+            <% if (s.role === 'staff') { %>
+            <form class="inline-form" method="post" action="/admin/staff/<%= s.id %>/status">
+              <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+              <label class="visually-hidden" for="st-<%= s.id %>">Status for <%= s.full_name %></label>
+              <select id="st-<%= s.id %>" name="status">
+                <% ['active', 'suspended', 'deactivated'].forEach(function (x) { %><option value="<%= x %>" <%= s.account_status === x ? 'selected' : '' %>><%= x %></option><% }) %>
+              </select>
+              <button class="btn btn--ghost btn--small" type="submit">Save</button>
+            </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="add-title">
+    <div class="panel__head"><h2 id="add-title">Add a staff member</h2></div>
+    <form class="form" method="post" action="/admin/staff" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <% if (error) { %><p class="alert alert--error" role="alert"><%= error %></p><% } %>
+      <%- include('../partials/field', { name: 'full_name', label: 'Full name', value: values.full_name, required: true, autocomplete: 'off' }) %>
+      <%- include('../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, required: true, autocomplete: 'off' }) %>
+      <%- include('../partials/field', { name: 'phone', label: 'Mobile number (optional)', type: 'tel', value: values.phone, inputmode: 'tel', autocomplete: 'off' }) %>
+      <button class="btn btn--volt" type="submit">Create staff account</button>
+    </form>
+  </section>
+</div>
+<%- include('../partials/app-end') %>

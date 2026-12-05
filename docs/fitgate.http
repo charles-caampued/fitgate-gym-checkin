@@ -1,0 +1,89 @@
+# FitGate REST API: manual tests for the VS Code "REST Client" extension
+# (or copy into Postman / Thunder Client). Run the requests top to bottom.
+# REST Client keeps cookies between requests, so the session from the login is reused.
+# Set the passwords to the DEMO_*_PASSWORD values in your .env.
+
+@base = http://localhost:3000
+@staffPassword = change-me
+@ownerPassword = change-me
+
+### 1. Public: plans and crowd (no login)
+GET {{base}}/api/plans
+
+###
+GET {{base}}/api/public/crowd
+
+### 2. Get a CSRF token (needed for POST/PUT/PATCH/DELETE)
+# @name csrf
+GET {{base}}/api/auth/csrf
+
+### 3. Log in as front-desk staff
+POST {{base}}/api/auth/login
+Content-Type: application/json
+X-CSRF-Token: {{csrf.response.body.data.csrfToken}}
+
+{ "email": "staff@fitgate.test", "password": "{{staffPassword}}" }
+
+### 4. Fresh CSRF token (login starts a new session)
+# @name csrf2
+GET {{base}}/api/auth/csrf
+
+### 5. Validation error (400): walk-in without a name
+POST {{base}}/api/members
+Content-Type: application/json
+X-CSRF-Token: {{csrf2.response.body.data.csrfToken}}
+
+{ "full_name": "" }
+
+### 6. Create a walk-in member (201)
+# @name created
+POST {{base}}/api/members
+Content-Type: application/json
+X-CSRF-Token: {{csrf2.response.body.data.csrfToken}}
+
+{ "full_name": "Panel Test Member", "phone": "0900 000 0999" }
+
+### 7. Edit the member (PUT, 200)
+PUT {{base}}/api/members/{{created.response.body.data.id}}
+Content-Type: application/json
+X-CSRF-Token: {{csrf2.response.body.data.csrfToken}}
+
+{ "full_name": "Panel Test Member Edited", "phone": "0900 000 0998" }
+
+### 8. Not found (404)
+GET {{base}}/api/members/999999
+
+### 9. Delete the member (204: no payments or visits yet)
+DELETE {{base}}/api/members/{{created.response.body.data.id}}
+X-CSRF-Token: {{csrf2.response.body.data.csrfToken}}
+
+### 10. Check a sample member in by member ID (201, or 409 with the reason)
+POST {{base}}/api/attendance/check-in
+Content-Type: application/json
+X-CSRF-Token: {{csrf2.response.body.data.csrfToken}}
+
+{ "code": "FG-000001" }
+
+### 11. People inside now
+GET {{base}}/api/attendance/open
+
+### 12. Log out, then log in as the owner for analytics and the QuickChart image
+POST {{base}}/api/auth/logout
+X-CSRF-Token: {{csrf2.response.body.data.csrfToken}}
+
+###
+# @name csrf3
+GET {{base}}/api/auth/csrf
+
+###
+POST {{base}}/api/auth/login
+Content-Type: application/json
+X-CSRF-Token: {{csrf3.response.body.data.csrfToken}}
+
+{ "email": "owner@fitgate.test", "password": "{{ownerPassword}}" }
+
+### 13. Peak hours as JSON
+GET {{base}}/api/analytics/attendance?range=30d
+
+### 14. Peak-hour chart image from QuickChart (PNG, or 503 JSON if QuickChart is down)
+GET {{base}}/api/reports/peak-hours.png?range=30d

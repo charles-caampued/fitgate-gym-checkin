@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FitGate · System architecture</title>
+  <meta name="description" content="System architecture of FitGate, the gym membership and check-in system (ELEC3 case CS-19).">
+  <link rel="stylesheet" href="architecture.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">ELEC3 · Case CS-19 · Version 1.0.0 · Updated 2 December 2026</p>
+    <h1>FitGate system architecture</h1>
+    <p>FitGate replaces paper membership cards in a local gym. Members register online or at the front desk, pay in cash or with GCash, and get a QR member card. Staff check them in by QR or member ID, and the system refuses anyone whose plan has ended. Everyone can see how busy the gym is; the owner gets peak-hour charts, revenue, reports and an audit log. It is one Node.js (Express) application with server-rendered pages, its own REST API under <code>/api</code>, and an SQLite database.</p>
+    <ul class="legend" aria-label="Status legend">
+      <li><span class="tag tag--live">Live</span> built and running</li>
+      <li><span class="tag tag--inactive">Inactive</span> set up but not switched on</li>
+      <li><span class="tag tag--simulated">Simulated</span> stands in for a real service</li>
+      <li><span class="tag tag--planned">Planned</span> not done yet</li>
+    </ul>
+  </header>
+
+  <main>
+    <section aria-labelledby="layers-title">
+      <h2 id="layers-title">Layered architecture</h2>
+      <div class="layers">
+        <div class="layer">
+          <div class="layer__name">Users<small>roles enforced on the server</small></div>
+          <div class="boxes">
+            <div class="box"><span class="tag tag--live">Live</span><h3>Owner</h3><p>Prices, staff accounts, analytics, reports, settings, audit log. 20 sample accounts.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Front-desk staff</h3><p>Check-in/out, walk-in registration, cash payments, member edits. 20 sample accounts.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Member</h3><p>Self-registration, QR card, GCash payment, visits, notifications. 24 sample accounts.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Visitor</h3><p>Public site, plans and live crowd count (numbers only).</p></div>
+          </div>
+        </div>
+        <div class="connector">HTTPS · HTML pages and JSON</div>
+        <div class="layer">
+          <div class="layer__name">Hosting and delivery</div>
+          <div class="boxes">
+            <div class="box"><span class="tag tag--inactive">Inactive</span><h3>Render free web service</h3><p><code>render.yaml</code> is ready (build <code>npm ci --include=dev</code>, start <code>npm start</code>, health check <code>/healthz</code>). Not deployed yet.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Static assets</h3><p>CSS, JS, fonts, hero videos served by Express from <code>public/</code>, gzip, cached with versioned URLs.</p></div>
+          </div>
+        </div>
+        <div class="connector">Browser requests · same origin · strict Content Security Policy</div>
+        <div class="layer">
+          <div class="layer__name">Frontend<small><code>views/</code>, <code>public/</code></small></div>
+          <div class="boxes">
+            <div class="box"><span class="tag tag--live">Live</span><h3>EJS pages</h3><p>Public site, member portal, front desk, owner dashboard (39 templates).</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Tailwind CSS</h3><p>Design tokens and components, built by <code>scripts/build.js</code>.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>GSAP hero and 3D scenes</h3><p>Two-state cinematic hero with a state machine; rendered 3D scenes on login, join, every home section and inside the app, lazy-loaded, with reduced-motion and no-JS fallbacks.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Chart.js · html5-qrcode</h3><p>Analytics charts (with table fallback) and the desk's camera QR scanner.</p></div>
+          </div>
+        </div>
+        <div class="connector">fetch · JSON with CSRF token · HTML form posts</div>
+        <div class="layer">
+          <div class="layer__name">Backend<small>Express 4 · <code>src/</code></small></div>
+          <div class="boxes">
+            <div class="box"><span class="tag tag--live">Live</span><h3>Middleware</h3><p>helmet (CSP), compression, static, sessions (SQLite store), body parsers, CSRF, flash, auth and role checks, rate limit, JSON error handler.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Routes</h3><p><code>publicRoutes</code>, <code>appRoutes</code> (pages), <code>apiRoutes</code> (REST: 32 endpoints) and the Xendit webhook.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Controllers</h3><p>Thin request handlers for pages and <code>/api</code>.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Services</h3><p>Members, memberships (Manila calendar dates), payments, attendance, analytics, notifications, QR (goQR), charts (QuickChart), domain events.</p></div>
+          </div>
+        </div>
+        <div class="connector">SQL · prepared statements · transactions</div>
+        <div class="layer">
+          <div class="layer__name">Data<small>SQLite · better-sqlite3</small></div>
+          <div class="boxes">
+            <div class="box"><span class="tag tag--live">Live</span><h3>Main tables</h3><p><code>users</code>, <code>member_profiles</code>, <code>payments</code>, <code>membership_periods</code>, <code>attendance_visits</code>, <code>notifications</code>, <code>audit_logs</code>.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>Reference and system</h3><p><code>membership_plans</code>, <code>gym_settings</code>, <code>payment_events</code>, <code>sessions</code>, <code>schema_migrations</code>.</p></div>
+            <div class="box"><span class="tag tag--inactive">Inactive</span><h3>Persistent disk</h3><p>On Render's free plan the file is rebuilt and reseeded at every start. A paid disk would keep data (not set up).</p></div>
+          </div>
+        </div>
+        <div class="connector">HTTPS from the server only · no keys in the browser</div>
+        <div class="layer">
+          <div class="layer__name">External APIs and payment</div>
+          <div class="boxes">
+            <div class="box"><span class="tag tag--live">Live</span><h3>goQR</h3><p>Member-card QR image (PNG). POST body, 5 s timeout, cache, local fallback. No key.</p></div>
+            <div class="box"><span class="tag tag--live">Live</span><h3>QuickChart</h3><p>Peak-hour chart PNG on Reports. Counts only, timeout, 10-minute cache, friendly 503. No key.</p></div>
+            <div class="box"><span class="tag tag--inactive">Inactive</span><h3>Xendit (GCash, test mode)</h3><p>Payments API v3 and verified webhooks are built and tested with mocks; switched on when test keys are added.</p></div>
+            <div class="box"><span class="tag tag--simulated">Simulated</span><h3>GCash simulator</h3><p>Labelled local stand-in for Xendit, only in development or an explicit demo setting.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-labelledby="pipeline-title">
+      <h2 id="pipeline-title">Build and deployment pipeline</h2>
+      <ol class="pipeline">
+        <li><span class="tag tag--live">Live</span><h3>1. Local development</h3><p><code>npm run dev</code> (watch mode, <code>.env</code>), <code>npm test</code>, <code>npm run seed</code>.</p></li>
+        <li><span class="tag tag--planned">Planned</span><h3>2. GitHub</h3><p>Group repository, feature branches and pull requests. Not created yet.</p></li>
+        <li><span class="tag tag--inactive">Inactive</span><h3>3. Render build</h3><p>Blueprint from <code>render.yaml</code>: <code>npm ci --include=dev</code> builds CSS and vendor files; <code>npm start</code>.</p></li>
+        <li><span class="tag tag--planned">Planned</span><h3>4. Live URL</h3><p><code>https://&lt;service&gt;.onrender.com</code>, health check <code>/healthz</code>.</p></li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="flows-title">
+      <h2 id="flows-title">Key runtime flows</h2>
+      <div class="flows">
+        <article class="flow">
+          <h3>Flow 1 · Checking a member in at the front desk</h3>
+          <ol>
+            <li>Staff scan the member's QR card (camera, <code>public/js/scanner.js</code>) or type the member ID.</li>
+            <li>The browser sends <code>POST /api/attendance/check-in</code> with the token and the CSRF header.</li>
+            <li>Middleware loads the session user and <code>requireRole('staff', 'owner')</code> allows the request.</li>
+            <li><code>attendanceService.checkIn</code> finds the member by token or ID, refuses suspended accounts and memberships that are expired, not started or never paid (computed from <code>membership_periods</code> on the Manila calendar).</li>
+            <li>In one transaction it refuses a second open visit (also a unique index) and applies the capacity rule (warn or block).</li>
+            <li>The visit row is inserted; the API answers <code>201</code> with the member, days left and the new occupancy. A refusal answers <code>409</code> with the reason, shown in a live region.</li>
+          </ol>
+        </article>
+        <article class="flow">
+          <h3>Flow 2 · Paying with GCash and receiving the Xendit webhook</h3>
+          <ol>
+            <li>A member chooses a plan; <code>POST /api/payments/gcash</code> reads the price from the database (never from the browser) and stores a <em>pending</em> payment.</li>
+            <li><code>xenditProvider</code> creates a payment request (<code>POST /v3/payment_requests</code>, test key from <code>.env</code>) and the member is sent to Xendit's hosted GCash page.</li>
+            <li>Returning to FitGate proves nothing; the status page asks Xendit directly and refreshes until confirmed.</li>
+            <li>Xendit calls <code>POST /api/webhooks/xendit</code>. The <code>X-CALLBACK-TOKEN</code> header is compared in constant time; wrong tokens get <code>401</code>.</li>
+            <li>The event is stored once (unique key); amount, currency and reference are checked; a paid payment is never downgraded.</li>
+            <li><code>settle()</code> marks it paid, creates exactly one membership period, a receipt number, a notification and an audit entry in one transaction, then emits <code>payment:settled</code>.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="compare-title">
+      <h2 id="compare-title">Compare: AI slop vs engineered (main screen)</h2>
+      <p>The same front-desk check-in screen. The left version is unreviewed AI output kept in <code>ai-slop/</code> (never deployed); the right is FitGate. Same viewport sizes. Details and the full comparison table: <code>ai-slop/README.md</code> and the README in the repository.</p>
+      <div class="compare">
+        <figure><img src="screenshots/slop-checkin-desktop.png" alt="AI slop check-in page: purple gradient, white card, hard-coded member counts and recent check-ins" width="1440" height="900" loading="lazy"><figcaption>Before (AI slop), 1440 × 900: hard-coded figures, members stored in the browser, dead "Scan QR" button, inline scripts.</figcaption></figure>
+        <figure><img src="screenshots/desk-checkin-ok-desktop.png" alt="FitGate check-in desk: member ID field, check-in result for a member with days left, and the list of members inside now" width="1440" height="900" loading="lazy"><figcaption>After (FitGate), 1440 × 900: server-checked result with days left, live occupancy, labelled form, works with keyboard and screen readers.</figcaption></figure>
+      </div>
+      <div class="compare compare--phone">
+        <figure><img src="screenshots/slop-checkin-phone.png" alt="AI slop check-in page on a phone" width="390" height="844" loading="lazy"><figcaption>Before, 390 × 844.</figcaption></figure>
+        <figure><img src="screenshots/desk-checkin-ok-phone.png" alt="FitGate check-in desk on a phone" width="390" height="844" loading="lazy"><figcaption>After, 390 × 844.</figcaption></figure>
+      </div>
+      <p class="note">One feature, tested on both versions: membership expiry and check-in decisions. The same 11 cases pass 11/11 on FitGate and 2/11 on the slop code (<code>npm run test:slop</code>, results in <code>docs/slop-test-results.txt</code>).</p>
+    </section>
+
+    <section aria-labelledby="colors-title">
+      <h2 id="colors-title">Legend and what is not built yet</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">Colour</th><th scope="col">Meaning on this page</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag tag--live">Live</span> green</td><td>Built, tested and running in the application.</td></tr>
+          <tr><td><span class="tag tag--inactive">Inactive</span> amber</td><td>Built or configured, waiting for a switch (deployment, test keys, paid disk).</td></tr>
+          <tr><td><span class="tag tag--simulated">Simulated</span> blue</td><td>A labelled stand-in used instead of a real service.</td></tr>
+          <tr><td><span class="tag tag--planned">Planned</span> grey, dashed</td><td>Not done yet.</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Not built yet:</strong> email or SMS notifications (alerts are in-app), refunds, member photos, multiple branches, and persistent hosting of the database. Payments have not yet been run against the real Xendit sandbox (needs test keys). Statuses on this page change after deployment; update them then.</p>
+    </section>
+  </main>
+
+  <footer>FitGate · ELEC3 Node.js case study CS-19 · Pangasinan State University, SY 2026–2027. This page is in the repository as <code>docs/architecture.html</code> and inside the app at <code>/architecture</code>.</footer>
+</div>
+</body>
+</html>

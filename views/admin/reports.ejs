@@ -1,0 +1,41 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div>
+    <h1>Reports</h1>
+    <p>Download CSV files for spreadsheets. Times are Manila time; amounts are in pesos. Every export is recorded in the audit log.</p>
+  </div>
+</div>
+<form class="panel" method="get" data-report-form>
+  <div class="panel__head"><h2>Date range for attendance and payments</h2></div>
+  <div class="toolbar">
+    <div class="field"><label for="from">From</label><input id="from" type="date" name="from" value="<%= range.fromDate %>"></div>
+    <div class="field"><label for="to">To</label><input id="to" type="date" name="to" value="<%= range.toDate %>"></div>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Report</th><th scope="col">What it contains</th><th scope="col"><span class="visually-hidden">Download</span></th></tr></thead>
+    <tbody>
+      <tr><td>Attendance</td><td class="muted">Every visit in the range: member ID, name, check-in and check-out time, how they were checked in, corrections.</td><td><button class="btn btn--volt btn--small" type="submit" formaction="/admin/reports/attendance.csv">Download CSV</button></td></tr>
+      <tr><td>Payments</td><td class="muted">Every payment in the range with status. Only "paid" rows are revenue.</td><td><button class="btn btn--volt btn--small" type="submit" formaction="/admin/reports/payments.csv">Download CSV</button></td></tr>
+      <tr><td>Members</td><td class="muted">All members with membership status and access end date (date range does not apply).
+        <label class="report-opt"><input type="checkbox" name="include_contacts" value="1"> Include email and phone (only if you need to contact them)</label></td>
+        <td><button class="btn btn--volt btn--small" type="submit" formaction="/admin/reports/members.csv">Download CSV</button></td></tr>
+    </tbody>
+  </table></div>
+</form>
+<section class="panel" aria-labelledby="chart-img-title">
+  <div class="panel__head"><h2 id="chart-img-title">Peak-hour chart image</h2></div>
+  <p>A PNG of check-ins per hour for the date range above, for slides or printed reports. It is drawn by <a class="text-link" href="https://quickchart.io/" rel="noopener">QuickChart</a> from visit counts only (no names).</p>
+  <figure class="chart-image" data-chart-image data-src="/api/reports/peak-hours.png?from=<%= range.fromDate %>&to=<%= range.toDate %>">
+    <p class="field__hint" data-chart-status aria-live="polite" hidden></p>
+    <img alt="Bar chart of check-ins per hour, <%= range.fromDate %> to <%= range.toDate %>, Manila time" width="900" height="420" hidden>
+    <figcaption class="page-head__actions">
+      <button class="btn btn--ghost btn--small" type="button" data-chart-load>Show chart</button>
+      <a class="btn btn--ghost btn--small" href="/api/reports/peak-hours.png?from=<%= range.fromDate %>&to=<%= range.toDate %>" download>Download PNG</a>
+    </figcaption>
+  </figure>
+</section>
+<section class="panel">
+  <div class="panel__head"><h2>Printable summaries</h2></div>
+  <p>Open <a class="text-link" href="/admin/analytics?from=<%= range.fromDate %>&to=<%= range.toDate %>">Analytics</a> for this range and use your browser's Print (Ctrl+P) to save it as PDF. Receipts have their own print button.</p>
+</section>
+<%- include('../partials/app-end') %>

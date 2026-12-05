@@ -1,0 +1,25 @@
+<%- include('../partials/app-start') %>
+<%- include('../partials/settings-nav') %>
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p>Who changed what, newest first. Entries cannot be edited or deleted.</p>
+  </div>
+</div>
+<% if (entries.length === 0) { %><p class="empty">No activity yet.</p><% } else { %>
+<div class="table-wrap"><table class="table">
+  <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Record</th><th scope="col">Details</th></tr></thead>
+  <tbody>
+  <% entries.forEach(function (a) { %>
+    <tr>
+      <td class="num"><%= fmt.dateTime(a.created_at) %></td>
+      <td><%= a.actor_name || 'System' %><% if (a.actor_role) { %> <span class="muted"><%= a.actor_role %></span><% } %></td>
+      <td class="code"><%= a.action %></td>
+      <td><%= a.entity_type %> <%= a.entity_id || '' %></td>
+      <td class="muted"><%= a.details_json === '{}' ? '' : a.details_json %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<% } %>
+<%- include('../partials/app-end') %>
