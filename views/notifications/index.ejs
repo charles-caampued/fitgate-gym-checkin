@@ -1,0 +1,18 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div>
+    <h1><%= isMember ? 'Notifications' : 'Desk notes' %></h1>
+    <p><%= isMember ? 'Payments, plan reminders and other updates about your membership.' : 'Daily expiry digests, payment problems and other notes for the team.' %></p>
+  </div>
+  <% if (isMember && items.some(function (n) { return !n.read_at; })) { %>
+  <form method="post" action="/notifications/read"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><button class="btn btn--ghost btn--small" type="submit">Mark all read</button></form>
+  <% } %>
+</div>
+<% if (items.length === 0) { %><%- include('../partials/empty-art', { art: 'plate' }) %><p class="empty">Nothing here yet.</p><% } else { %>
+<ul class="notes" role="list">
+  <% items.forEach(function (n) { %>
+  <li class="<%= isMember && !n.read_at ? 'is-unread' : '' %>"><strong><%= n.title %></strong><p><%= n.body %> <% if (n.link) { %><a class="text-link" href="<%= n.link %>">Open</a><% } %></p><time datetime="<%= n.created_at %>"><%= fmt.dateTime(n.created_at) %></time></li>
+  <% }) %>
+</ul>
+<% } %>
+<%- include('../partials/app-end') %>
