@@ -313,7 +313,7 @@ The unreviewed AI versions are in [`ai-slop/`](ai-slop/) (prompts, dates and fin
 | Claude (Anthropic), in claude.ai | Generating most of the application code stage by stage (specification, backend, frontend, payments, check-in, analytics), the Node.js hero-video renderer and the rendered clips, tests, documentation, the pre-GitHub audit and fixes, and the unreviewed AI-slop versions in `ai-slop/` |
 | Claude skills: frontend-design | Visual direction of the public site and dashboards |
 | Creative Claw (Nano Banana 2 image model, MiniMax H3 Max video model) | The AI-generated login and Join clips of a fictional athlete (`athlete-login.mp4`, `athlete-join.mp4`) and their posters |
-| PENDING | Add any other tools your group used (for example Google Antigravity, Impeccable, UI UX Pro Max) |
+
 
 The group reviewed, ran and tested the generated code. Every member must be able to explain it in their own words (ELEC3 section 8).
 
@@ -321,9 +321,9 @@ The group reviewed, ran and tested the generated code. Every member must be able
 
 | Name | GitHub username | Role |
 |---|---|---|
-| Charles Caampued | `charles-caampued` | PENDING |
-| PENDING | PENDING | PENDING |
-| PENDING | PENDING | PENDING |
+| Charles Caampued | `charles-caampued` | Project setup, database and data layer, login, sessions and security, public site and 3D hero, Express app wiring |
+| Samantha Ondoy | `samixieeee` | Member registration and membership dates, QR and member ID check-in with live crowd count, member portal, QR card and notifications |
+| Harold Canilang | `canilang0909-source` | Cash and GCash (Xendit test mode) payments, owner overview, prices, staff and settings, analytics, peak-hour chart and CSV reports, README and docs |
 
 Each member commits their own work from their own GitHub account through feature branches and pull requests (see [`docs/REPOSITORY_SETUP_CHECKLIST.md`](docs/REPOSITORY_SETUP_CHECKLIST.md)).
 
