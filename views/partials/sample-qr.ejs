@@ -1,0 +1,22 @@
+<%#
+  Decorative stand-in for the member QR on the marketing page. Not a real code:
+  real member QRs (Stage 4) are generated server-side from an opaque token.
+%>
+<%
+  const n = 25, cell = 4;
+  let seed = 42;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const inFinder = (x, y) => (x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8);
+  const modules = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!inFinder(x, y) && rand() > 0.52) modules.push([x, y]);
+  const finders = [[0, 0], [n - 7, 0], [0, n - 7]];
+%>
+<svg viewBox="0 0 <%= n * cell %> <%= n * cell %>" shape-rendering="crispEdges" focusable="false">
+  <g fill="#090909">
+    <% modules.forEach(function (m) { %><rect x="<%= m[0] * cell %>" y="<%= m[1] * cell %>" width="<%= cell %>" height="<%= cell %>"/><% }) %>
+    <% finders.forEach(function (f) { const X = f[0] * cell, Y = f[1] * cell; %>
+    <path fill-rule="evenodd" d="M<%= X %> <%= Y %>h28v28h-28zM<%= X + 4 %> <%= Y + 4 %>v20h20v-20z"/>
+    <rect x="<%= X + 8 %>" y="<%= Y + 8 %>" width="12" height="12"/>
+    <% }) %>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<%- include('../partials/header') %>
+<main id="main" class="auth">
+  <div class="auth__visual" aria-hidden="true">
+    <% if (scenes.authLogin) { %><%- include('../partials/scene-media', { scene: scenes.authLogin, cls: 'scene-media--fill' }) %><% } else { %><%- include('../partials/scene-opening') %><% } %>
+    <div class="hero__shade"></div>
+    <div class="auth__visual-copy"><p>Back for another session.</p></div>
+  </div>
+  <div class="auth__panel">
+    <form class="auth__form" method="post" action="/login" novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+      <input type="hidden" name="next" value="<%= next %>">
+      <h1 class="auth__title">Log in</h1>
+      <p class="auth__sub">Members see their plan and member ID. Staff and owners go to their dashboards.</p>
+
+      <% if (error) { %><p class="alert alert--error form-error" role="alert"><%= error %></p><% } %>
+
+      <%- include('../partials/field', { name: 'email', label: 'Email', type: 'email', value: values.email, autocomplete: 'email', required: true }) %>
+      <%- include('../partials/field', { name: 'password', label: 'Password', type: 'password', value: '', autocomplete: 'current-password', required: true }) %>
+      <button class="btn btn--volt auth__submit" type="submit">Log in</button>
+      <p class="auth__alt">New here? <a class="text-link" href="/register">Become a member</a></p>
+      <p class="auth__alt">Registered at the front desk? <a class="text-link" href="/register">Set up online access</a> with your email and member ID.</p>
+    </form>
+  </div>
+</main>
+<%- include('../partials/scripts') %>

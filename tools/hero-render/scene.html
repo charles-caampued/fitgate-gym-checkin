@@ -1,0 +1,478 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>FITGATE hero renderer</title>
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script id="fs" type="x-shader/x-fragment">
+precision highp float;
+uniform vec2 uRes;
+uniform vec3 uCamPos, uCamTarget;
+uniform float uFov, uBarY, uBarZ, uBarYaw, uBarRoll, uFrame, uExposure;
+uniform vec2 uJitter;
+uniform float uDebug;
+uniform vec2 uLens;
+uniform float uAperture, uFocus, uRoll;
+// Scene selection (0 hero barbell, 1 barbell + plate stack, 2 row of barbell stations, 3 hex dumbbells)
+uniform float uScene, uCollarSlide, uRowGap;
+uniform vec3 uKeyPos, uKeyDir, uStackPos, uDbPos;
+
+#define PI 3.14159265
+#define MAT_FLOOR 1.0
+#define MAT_SHAFT 2.0
+#define MAT_CHROME 3.0
+#define MAT_RUBBER 4.0
+#define MAT_RUBBER2 5.0
+#define MAT_STEEL 6.0
+#define MAT_RUBBER3 7.0
+#define MAT_IRON 8.0
+#define MAT_VINYL 9.0
+#define MAT_PAINT 10.0
+#define DB_AP 0.072
+
+float gPix;      // world size of one pixel at the current ray distance (for knurl filtering)
+float gKnurlAmp;
+
+float hash12(vec2 p){ vec3 p3=fract(vec3(p.xyx)*.1031); p3+=dot(p3,p3.yzx+33.33); return fract((p3.x+p3.y)*p3.z); }
+float hash13(vec3 p3){ p3=fract(p3*.1031); p3+=dot(p3,p3.zyx+31.32); return fract((p3.x+p3.y)*p3.z); }
+float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
+
+// capped cylinder along X between x0..x1 with rounded edges
+float sdCylX(vec3 p, float r, float x0, float x1, float rr){
+  float hx=(x1-x0)*.5, cx=(x0+x1)*.5;
+  vec2 d=vec2(length(p.yz)-r+rr, abs(p.x-cx)-hx+rr);
+  return min(max(d.x,d.y),0.)+length(max(d,0.))-rr;
+}
+float tri(float x){ return 1.-abs(2.*fract(x)-1.); }
+
+mat3 rotY(float a){ float c=cos(a),s=sin(a); return mat3(c,0,-s, 0,1,0, s,0,c); }
+mat3 rotX(float a){ float c=cos(a),s=sin(a); return mat3(1,0,0, 0,c,s, 0,-s,c); }
+
+float rowIndex(vec3 p){ return clamp(floor(p.z/uRowGap+0.5),-3.,3.); }
+// bar-local coordinates; in the station row each bar is repeated along z with a slightly different angle
+vec3 toLocal(vec3 p){
+  if(uScene>1.5&&uScene<2.5){
+    float i=rowIndex(p); p.z-=i*uRowGap;
+    return rotX(uBarRoll)*(rotY(uBarYaw+0.09*sin(i*2.3+1.))*(p-vec3(0.,uBarY,uBarZ)));
+  }
+  return rotX(uBarRoll)*(rotY(uBarYaw)*(p-vec3(0.,uBarY,uBarZ)));
+}
+// spotlight position: one per station in the row scene
+vec3 keyFor(vec3 p){
+  if(uScene>1.5&&uScene<2.5) return uKeyPos+vec3(0.,0.,uRowGap*clamp(floor((p.z-uKeyPos.z)/uRowGap+0.5),-3.,3.));
+  return uKeyPos;
+}
+
+// knurl: pyramids from two crossing helical grooves; amplitude fades when sub-pixel
+float knurl(vec3 q){
+  float ax=abs(q.x);
+  float zone = smoothstep(0.088,0.092,ax)*(1.-smoothstep(0.428,0.432,ax));
+  zone *= 1.-(smoothstep(0.399,0.4,ax)*(1.-smoothstep(0.405,0.406,ax))); // smooth marking ring
+  if(zone<=0.) return 0.;
+  float ang=atan(q.z,q.y);
+  float s=ang*0.014;
+  float pitch=0.0011;
+  float h=min(tri((q.x+s)/pitch), tri((q.x-s)/pitch));
+  return zone*h;
+}
+
+float sdCylY(vec3 p, float r, float y0, float y1, float rr){
+  float hy=(y1-y0)*.5, cy=(y0+y1)*.5;
+  vec2 d=vec2(length(p.xz)-r+rr, abs(p.y-cy)-hy+rr);
+  return min(max(d.x,d.y),0.)+length(max(d,0.))-rr;
+}
+// hexagonal prism along X between x0..x1 (flat faces top and bottom), apothem ap
+float sdHexX(vec3 p, float ap, float x0, float x1){
+  const vec3 k=vec3(-0.8660254,0.5,0.57735);
+  vec3 q=abs(vec3(p.z,p.y,p.x-(x0+x1)*.5));
+  q.xy-=2.0*min(dot(k.xy,q.xy),0.0)*k.xy;
+  vec2 d=vec2(length(q.xy-vec2(clamp(q.x,-k.z*ap,k.z*ap),ap))*sign(q.y-ap), q.z-(x1-x0)*.5);
+  return min(max(d.x,d.y),0.0)+length(max(d,0.0));
+}
+
+// one flat bumper plate lying on its face (plate stack scene)
+void flatPlate(vec3 s, vec2 off, float R, float y0, float T, inout vec2 res){
+  vec3 q=s-vec3(off.x,0.,off.y); float rr=length(q.xz);
+  float pl=sdCylY(q,R,y0,y0+T,0.008);
+  pl=max(pl,-sdCylY(q,R-0.027,y0+T-0.004,y0+T+0.02,0.002));   // recessed top face, raised rim
+  pl=max(pl,-(rr-0.05));
+  if(pl<res.x) res=vec2(pl,MAT_RUBBER3);
+  float hub=max(sdCylY(q,0.05,y0+0.001,y0+T-0.003,0.002),0.0255-rr);
+  if(hub<res.x) res=vec2(hub,MAT_STEEL);
+}
+
+// hex dumbbell lying on the floor; local x along the handle
+void dumbbell(vec3 l, inout vec2 res){
+  vec3 h=vec3(l.x,l.y-DB_AP,l.z);
+  float k=knurl(vec3(h.x+0.25,h.y,h.z))*gKnurlAmp;
+  float handle=sdCylX(h,0.016,-0.08,0.08,0.002)+(1.-k)*0.00045*gKnurlAmp*step(0.0001,knurl(vec3(h.x+0.25,h.y,h.z)));
+  if(handle<res.x) res=vec2(handle,MAT_SHAFT);
+  vec3 hm=vec3(abs(h.x),h.yz);
+  float head=sdHexX(hm,DB_AP-0.005,0.08,0.165)-0.005;
+  if(head<res.x) res=vec2(head,MAT_RUBBER3);
+  float ring=sdCylX(hm,0.026,0.072,0.082,0.002);
+  if(ring<res.x) res=vec2(ring,MAT_STEEL);
+  float cap=sdCylX(hm,0.034,0.166,0.172,0.002);
+  if(cap<res.x) res=vec2(cap,MAT_STEEL);
+}
+vec3 dbLocal(vec3 p, float i){
+  vec3 c=uDbPos+(i>0.5?vec3(0.04,0.,0.30):vec3(0.));
+  float yaw=i>0.5?-0.18:0.32;
+  return rotY(yaw)*(p-c);
+}
+// coordinates used for knurl and chalk on whatever shaft was hit (bar or dumbbell handle)
+vec3 shaftLocal(vec3 p){
+  if(uScene>2.5&&uScene<3.5){
+    vec3 a=dbLocal(p,0.), b=dbLocal(p,1.);
+    vec3 l=length(a.yz-vec2(DB_AP,0.))<length(b.yz-vec2(DB_AP,0.))?a:b;
+    return vec3(l.x+0.25,l.y-DB_AP,l.z);
+  }
+  return toLocal(p);
+}
+
+vec2 barbell(vec3 p, vec2 res){
+  vec3 q=toLocal(p);
+  vec3 m=vec3(abs(q.x),q.yz);
+  float r=length(q.yz);
+  // bounding: skip barbell detail when far away
+  float bound=sdCylX(m,0.23,0.,1.12,0.);
+  if(bound>0.05){ return vec2(min(res.x,bound), bound<res.x?MAT_RUBBER:res.y); }
+
+  // shaft with knurl cut into it
+  float k=knurl(q)*gKnurlAmp;
+  float shaft=sdCylX(q,0.014,-0.656,0.656,0.001) + (1.-k)*0.00045*gKnurlAmp*step(0.0001,knurl(q));
+  if(shaft<res.x) res=vec2(shaft,MAT_SHAFT);
+  // inner collar flange
+  float flange=sdCylX(m,0.039,0.656,0.684,0.004);
+  if(flange<res.x) res=vec2(flange,MAT_STEEL);
+  // sleeve with machined grooves
+  float sleeve=sdCylX(m,0.025,0.684,1.10,0.004);
+  sleeve+=0.00035*(smoothstep(0.0015,0.0,abs(m.x-0.70))+smoothstep(0.0015,0.0,abs(m.x-0.86)));
+  if(sleeve<res.x) res=vec2(sleeve,MAT_CHROME);
+  // bumper plate 1 (20 kg): raised rim, recessed face, steel hub insert
+  float p1=sdCylX(m,0.225,0.690,0.757,0.010);
+  float face=sdCylX(m,0.198,0.686,0.761,0.002); // recess on both faces
+  float core=sdCylX(m,0.198,0.6935,0.7535,0.0);
+  p1=max(p1,-max(face,-core));
+  p1=max(p1,-(r-0.052));
+  p1=min(p1, max(sdCylX(m,0.125,0.6925,0.7545,0.0005), 0.119-r));
+  if(p1<res.x) res=vec2(p1,MAT_RUBBER);
+  float hub=max(sdCylX(m,0.052,0.6915,0.7555,0.002), 0.0255-r);
+  if(hub<res.x) res=vec2(hub,MAT_STEEL);
+  // bumper plate 2 (10 kg, thinner)
+  float p2=sdCylX(m,0.225,0.759,0.795,0.008);
+  p2=max(p2,-(r-0.050));
+  if(p2<res.x) res=vec2(p2,MAT_RUBBER2);
+  float hub2=max(sdCylX(m,0.050,0.760,0.794,0.002), 0.0255-r);
+  if(hub2<res.x) res=vec2(hub2,MAT_STEEL);
+  // spring-lock collar (the right one can slide along the sleeve: uCollarSlide)
+  vec3 mc=vec3(abs(q.x)-(q.x>0.?uCollarSlide:0.),q.yz);
+  float clamp1=sdCylX(mc,0.034,0.799,0.836,0.004);
+  clamp1=max(clamp1,0.0255-r);
+  if(clamp1<res.x) res=vec2(clamp1,MAT_STEEL);
+  return res;
+}
+
+// ---- other equipment (scenes 4 and 5): smooth surfaces only, nothing that shimmers in motion
+float sdRBox(vec3 p, vec3 b, float r){ vec3 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r; }
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r){ vec3 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.); return length(pa-ba*h)-r; }
+// cast-iron kettlebell standing on the floor at c, scale s (1 = about 16 kg)
+void kettlebell(vec3 p, vec3 c, float s, float yaw, inout vec2 res){
+  vec3 q=rotY(yaw)*(p-c)/s;
+  float bound=length(q-vec3(0.,0.15,0.))-0.2;
+  if(bound>0.05){ if(bound*s<res.x) res=vec2(bound*s,MAT_IRON); return; }
+  float body=max(length(q-vec3(0.,0.105,0.))-0.105, 0.012-q.y);
+  vec2 tq=vec2(length(q.xy-vec2(0.,0.215))-0.072, q.z);
+  float arc=max(length(tq)-0.016, 0.215-q.y);
+  float posts=min(sdCapsule(q,vec3(0.072,0.15,0.),vec3(0.072,0.215,0.),0.016), sdCapsule(q,vec3(-0.072,0.15,0.),vec3(-0.072,0.215,0.),0.016));
+  float d=min(body,min(arc,posts))*s;
+  if(d<res.x) res=vec2(d,MAT_IRON);
+}
+// flat bench along x, centred at c
+void bench(vec3 p, vec3 c, float yaw, inout vec2 res){
+  vec3 q=rotY(yaw)*(p-c);
+  float bound=sdRBox(q-vec3(0.,0.22,0.),vec3(0.66,0.25,0.25),0.);
+  if(bound>0.05){ if(bound<res.x) res=vec2(bound,MAT_PAINT); return; }
+  float pad=sdRBox(q-vec3(0.,0.415,0.),vec3(0.6,0.035,0.145),0.028);
+  if(pad<res.x) res=vec2(pad,MAT_VINYL);
+  vec3 m=vec3(abs(q.x),q.yz);
+  float frame=sdRBox(q-vec3(0.,0.362,0.),vec3(0.5,0.02,0.03),0.006);
+  frame=min(frame,sdRBox(m-vec3(0.47,0.19,0.),vec3(0.024,0.18,0.024),0.006));
+  frame=min(frame,sdRBox(m-vec3(0.47,0.022,0.),vec3(0.03,0.022,0.2),0.008));
+  if(frame<res.x) res=vec2(frame,MAT_PAINT);
+}
+
+vec2 map(vec3 p){
+  vec2 res=vec2(p.y, MAT_FLOOR);
+  if(uScene<2.5) res=barbell(p,res);
+  if(uScene>0.5&&uScene<1.5){
+    vec3 s=p-uStackPos;
+    float bound=sdCylY(s,0.24,0.,0.2,0.);
+    if(bound>0.05) res=vec2(min(res.x,bound), bound<res.x?MAT_RUBBER3:res.y);
+    else{
+      flatPlate(s,vec2(0.,0.),0.225,0.,0.066,res);
+      flatPlate(s,vec2(0.014,-0.009),0.18,0.066,0.052,res);
+      flatPlate(s,vec2(-0.008,0.012),0.135,0.118,0.042,res);
+    }
+  }
+  if(uScene>2.5&&uScene<3.5){ dumbbell(dbLocal(p,0.),res); dumbbell(dbLocal(p,1.),res); }
+  if(uScene>3.5&&uScene<4.5){
+    // a row of kettlebells, light to heavy
+    kettlebell(p,vec3(-0.62,0.,0.05),0.78,0.5,res);
+    kettlebell(p,vec3(-0.28,0.,-0.02),0.88,0.2,res);
+    kettlebell(p,vec3(0.10,0.,0.03),1.0,-0.15,res);
+    kettlebell(p,vec3(0.53,0.,-0.03),1.12,0.35,res);
+    kettlebell(p,vec3(1.0,0.,0.02),1.25,0.05,res);
+  }
+  if(uScene>4.5){
+    bench(p,vec3(0.,0.,0.),0.,res);
+    float ball=length(p-vec3(0.8,0.14,0.2))-0.14;
+    if(ball<res.x) res=vec2(ball,MAT_RUBBER3);
+    kettlebell(p,vec3(-0.78,0.,0.38),1.05,0.6,res);
+    kettlebell(p,vec3(-0.5,0.,0.5),0.85,-0.3,res);
+  }
+  return res;
+}
+
+vec3 calcNormal(vec3 p, float t){
+  float e=max(0.00001, t*0.0006);
+  vec2 h=vec2(1.,-1.)*.5773;
+  return normalize(h.xyy*map(p+h.xyy*e).x + h.yyx*map(p+h.yyx*e).x + h.yxy*map(p+h.yxy*e).x + h.xxx*map(p+h.xxx*e).x);
+}
+
+vec2 march(vec3 ro, vec3 rd){
+  float t=0.005; vec2 h;
+  for(int i=0;i<220;i++){
+    gPix=t*uFov/uRes.y;
+    gKnurlAmp=smoothstep(2.5,5.0,0.0011/max(gPix,1e-7)); // fade geometry when a groove is under ~3 px
+    h=map(ro+rd*t);
+    if(abs(h.x)<0.00002+0.0004*gPix*20.) return vec2(t,h.y);
+    t+=h.x*0.7;
+    if(t>14.) break;
+  }
+  return vec2(-1.,0.);
+}
+
+float softShadow(vec3 ro, vec3 rd, float maxt){
+  float res=1., t=0.004;
+  for(int i=0;i<48;i++){
+    float h=map(ro+rd*t).x;
+    res=min(res, 10.*h/t);
+    t+=clamp(h,0.004,0.12);
+    if(res<0.002||t>maxt) break;
+  }
+  return clamp(res,0.,1.);
+}
+
+float ao(vec3 p, vec3 n){
+  float occ=0., sca=1.;
+  for(int i=1;i<=5;i++){ float h=0.008*float(i)*float(i); occ+=(h-map(p+n*h).x)*sca; sca*=0.7; }
+  return clamp(1.-2.5*occ,0.,1.);
+}
+
+// studio environment for reflections: dark gym, a softbox overhead, ceiling strip lights, a volt accent panel
+vec3 env(vec3 d){
+  vec3 c=mix(vec3(0.008),vec3(0.03,0.03,0.028),smoothstep(-0.2,0.8,d.y));
+  // overhead softbox
+  float sb=smoothstep(0.80,0.86,d.y)*(1.-smoothstep(0.35,0.5,abs(d.x+0.25)));
+  c+=vec3(1.0,0.96,0.9)*sb*3.0;
+  // ceiling strip lights (long thin bars)
+  float strips=smoothstep(0.35,0.45,d.y)*smoothstep(0.92,1.0,abs(sin(atan(d.x,d.z)*5.)))*0.6;
+  c+=vec3(0.9,0.92,1.)*strips;
+  // volt accent panel, back right
+  float volt=smoothstep(0.05,0.12,d.y)*(1.-smoothstep(0.45,0.55,d.y))*smoothstep(0.55,0.7,d.x)*smoothstep(-0.2,0.2,-d.z);
+  c+=vec3(0.8,0.98,0.0)*volt*0.06;
+  return c;
+}
+
+const vec3 RIM_POS=vec3(0.2,1.4,-2.6);
+const vec3 FILL_POS=vec3(3.2,1.1,2.2);
+
+float spotCone(vec3 p){
+  vec3 l=normalize(p-keyFor(p));
+  return smoothstep(0.90,0.975,dot(l,uKeyDir));
+}
+
+float ggx(float NoH, float a){ float a2=a*a; float d=NoH*NoH*(a2-1.)+1.; return a2/(PI*d*d); }
+
+vec3 shadeLight(vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, float metal, vec3 lpos, vec3 lcol, bool spot, float diffAmt){
+  vec3 ld=lpos-p; float dist=length(ld); vec3 l=ld/dist;
+  float NoL=max(dot(n,l),0.); if(NoL<=0.) return vec3(0.);
+  float att=1./(1.+dist*dist*0.15);
+  if(spot) att*=spotCone(p);
+  if(att<=0.0001) return vec3(0.);
+  float sh=softShadow(p+n*0.002,l,dist);
+  vec3 h=normalize(l+v);
+  float NoH=max(dot(n,h),0.), VoH=max(dot(v,h),0.);
+  vec3 F0=mix(vec3(0.04),albedo,metal);
+  vec3 F=F0+(1.-F0)*pow(1.-VoH,5.);
+  float D=ggx(NoH,max(rough*rough,0.002));
+  float NoV=max(dot(n,v),0.001);
+  float k=(rough+1.)*(rough+1.)/8.;
+  float vis=1./((NoL*(1.-k)+k)*(NoV*(1.-k)+k)*4.);   // Smith-Schlick GGX visibility
+  vec3 spec=F*D*vis*NoL;
+  vec3 diff=(1.-metal)*albedo/PI*NoL*(1.-F);
+  if(diffAmt<=0.) spec*=pow(1.-max(dot(n,v),0.),2.)*2.5*mix(0.12,1.,metal); // rim light: edges only
+  return (diff*diffAmt+spec)*lcol*att*sh;
+}
+
+vec3 render(vec3 ro, vec3 rd){
+  vec2 h=march(ro,rd);
+  vec3 col;
+  float t=h.x;
+  if(t<0.){ col=env(rd)*0.25; t=14.; }
+  else{
+    vec3 p=ro+rd*t;
+    vec3 n=calcNormal(p,t);
+    vec3 v=-rd;
+    vec3 albedo; float rough, metal;
+    vec3 q=toLocal(p);
+    float id=h.y;
+    if(id==MAT_FLOOR){
+      // EPDM rubber gym floor: dark with flecks and faint tile seams
+      // flecks sparkle when the camera moves, so the in-app motion scenes (3+) leave them out
+      float fleck=uScene>2.5?0.:step(0.96,hash12(floor(p.xz*700.)));
+      albedo=vec3(0.018)+fleck*vec3(0.02);
+      vec2 tile=abs(fract(p.xz+0.5)-0.5);
+      albedo*=1.-0.5*smoothstep(0.497,0.5,max(tile.x,tile.y));
+      rough=0.75; metal=0.;
+      albedo*=0.85+0.3*vnoise(p.xz*6.);
+    } else if(id==MAT_SHAFT){
+      q=shaftLocal(p);
+      float k=knurl(q);
+      float ang=atan(q.z,q.y), sArc=ang*0.014;
+      vec2 cell=vec2(floor((q.x+sArc)/0.0011),floor((q.x-sArc)/0.0011));
+      float zoneC=smoothstep(0.09,0.12,abs(q.x))*(1.-smoothstep(0.38,0.43,abs(q.x)));
+      // chalk packed into the grooves of some cells, the way a used bar looks
+      float chalk=step(0.62,hash12(cell+floor(q.x*40.)))*smoothstep(0.35,0.05,k)*zoneC;
+      float zoneK=smoothstep(0.088,0.092,abs(q.x))*(1.-smoothstep(0.428,0.432,abs(q.x)));
+      float far=zoneK*(1.-gKnurlAmp);
+      albedo=mix(vec3(0.56,0.56,0.55),vec3(0.86,0.86,0.84),chalk*gKnurlAmp);
+      albedo=mix(albedo,vec3(0.42,0.42,0.41),far);
+      rough=mix(mix(0.32,0.85,chalk*gKnurlAmp),0.55,far); metal=mix(1.,0.,chalk*gKnurlAmp);
+    } else if(id==MAT_CHROME){
+      albedo=vec3(0.82,0.82,0.80); rough=0.12; metal=1.;
+    } else if(id==MAT_STEEL){
+      albedo=vec3(0.62,0.62,0.6); rough=0.28; metal=1.;
+    } else if(id==MAT_IRON){
+      // powder-coated cast iron
+      albedo=vec3(0.045,0.045,0.043)*(0.92+0.16*vnoise(p.xz*40.+p.y*30.)); rough=0.5; metal=0.25;
+    } else if(id==MAT_VINYL){
+      albedo=vec3(0.022,0.022,0.024); rough=0.38; metal=0.;
+    } else if(id==MAT_PAINT){
+      albedo=vec3(0.03); rough=0.42; metal=0.;
+    } else if(id==MAT_RUBBER3){
+      // rubber of the flat plates and dumbbell heads (texture in world space)
+      albedo=vec3(0.032)*(0.85+0.3*vnoise(p.xz*260.+p.y*90.));
+      rough=0.7; metal=0.;
+    } else {
+      // matte rubber bumper with fine mould texture
+      albedo=id==MAT_RUBBER?vec3(0.03):vec3(0.04,0.04,0.039);
+      albedo*=0.85+0.3*vnoise(vec2(atan(q.z,q.y)*40.,length(q.yz)*300.));
+      rough=0.68; metal=0.;
+    }
+    vec3 lit=vec3(0.);
+    if(uDebug!=3.) lit+=shadeLight(p,n,v,albedo,rough,metal,keyFor(p),vec3(1.0,0.97,0.94)*14.0,true,1.0);
+    lit+=shadeLight(p,n,v,albedo,rough,metal,RIM_POS,vec3(0.80,0.98,0.0)*2.6,false,0.0);
+    lit+=shadeLight(p,n,v,albedo,rough,metal,FILL_POS,vec3(0.85,0.9,1.0)*1.1,false,1.0);
+    // environment reflection, blurred by roughness with a fixed (noise-free) tap pattern
+    vec3 r=reflect(rd,n);
+    vec3 ta=normalize(cross(r,abs(r.y)<0.9?vec3(0,1,0):vec3(1,0,0)));
+    vec3 tb=cross(r,ta);
+    float br=rough*0.9;
+    vec3 spec=env(r)*0.4 + (env(normalize(r+ta*br))+env(normalize(r-ta*br))+env(normalize(r+tb*br))+env(normalize(r-tb*br)))*0.15;
+    vec3 F0=mix(vec3(0.04),albedo,metal);
+    float fres=pow(1.-max(dot(n,v),0.),5.);
+    vec3 F=F0+(1.-F0)*fres*(1.-rough);
+    float occ=ao(p,n);
+    if(uDebug!=2.) lit+=spec*F*occ*mix(0.6,1.6,metal);
+    lit+=albedo*(1.-metal)*mix(vec3(0.02),vec3(0.07,0.07,0.065),n.y*0.5+0.5)*occ;
+    col=lit;
+  }
+  // haze in the spotlight cone (single scattering, jittered steps)
+  float scat=0.;
+  float stepLen=min(t,6.)/24.;
+  float off=hash12(gl_FragCoord.xy+uFrame)*stepLen;
+  for(int i=0;i<24;i++){
+    vec3 sp=ro+rd*(off+float(i)*stepLen);
+    vec3 kp=keyFor(sp);
+    vec3 l=normalize(sp-kp);
+    scat+=smoothstep(0.955,0.99,dot(l,uKeyDir))*stepLen/(1.+dot(sp-kp,sp-kp)*0.6);
+  }
+  if(uDebug!=1.) col+=vec3(1.,0.97,0.94)*scat*0.028;
+  col=mix(col,vec3(0.006),1.-exp(-max(t-4.,0.)*0.35));
+  return col;
+}
+
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.); }
+
+void main(){
+  vec2 uv=(gl_FragCoord.xy+uJitter-0.5*uRes)/uRes.y;
+  vec3 ro=uCamPos;
+  vec3 fw=normalize(uCamTarget-ro);
+  vec3 rt=normalize(cross(fw,vec3(0,1,0)));
+  vec3 up=cross(rt,fw);
+  { float c=cos(uRoll), s=sin(uRoll); vec3 r2=rt*c+up*s; up=up*c-rt*s; rt=r2; }
+  float f=1./tan(uFov*0.5);
+  vec3 rd=normalize(uv.x*rt+uv.y*up+f*fw);
+  if(uAperture>0.){
+    // thin-lens depth of field: move the ray origin across the aperture, keep the focal point
+    vec3 fp=ro+rd*(uFocus/dot(rd,fw));
+    ro+=(rt*uLens.x+up*uLens.y)*uAperture;
+    rd=normalize(fp-ro);
+  }
+  vec3 col=render(ro,rd)*uExposure;
+  col=aces(col);
+  col=pow(col,vec3(1./2.2));
+  vec2 q=gl_FragCoord.xy/uRes;
+  col*=0.55+0.45*pow(16.*q.x*q.y*(1.-q.x)*(1.-q.y),0.22);
+  gl_FragColor=vec4(col,1.);
+}
+</script>
+<script>
+const canvas=document.getElementById('c');
+const gl=canvas.getContext('webgl',{preserveDrawingBuffer:true,antialias:false});
+const vs='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s;}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,vs));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,document.getElementById('fs').textContent));gl.linkProgram(prog);
+if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const loc=gl.getAttribLocation(prog,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+const U=n=>gl.getUniformLocation(prog,n);
+window.renderFrame=function(o){
+  canvas.width=o.w;canvas.height=o.h;gl.viewport(0,0,o.w,o.h);
+  gl.uniform2f(U('uRes'),o.w,o.h);
+  gl.uniform3fv(U('uCamPos'),o.cam);gl.uniform3fv(U('uCamTarget'),o.target);
+  gl.uniform1f(U('uFov'),o.fov*Math.PI/180);
+  gl.uniform1f(U('uBarY'),o.barY);gl.uniform1f(U('uBarZ'),o.barZ||0);
+  gl.uniform1f(U('uBarYaw'),o.yaw||0);gl.uniform1f(U('uBarRoll'),o.roll||0);
+  gl.uniform1f(U('uFrame'),o.frame||0);gl.uniform1f(U('uExposure'),o.exposure||1);
+  gl.uniform2f(U('uJitter'),o.jx||0,o.jy||0);gl.uniform1f(U('uDebug'),o.debug||0);gl.uniform2f(U('uLens'),o.lx||0,o.ly||0);gl.uniform1f(U('uAperture'),o.aperture||0);gl.uniform1f(U('uFocus'),o.focus||1);gl.uniform1f(U('uRoll'),(o.camRoll||0)*Math.PI/180);
+  // scene extras; defaults reproduce the original hero scene exactly
+  const kd=o.keyDir||[-0.02,-1,-0.12], kl=Math.hypot(...kd);
+  gl.uniform1f(U('uScene'),o.scene||0);gl.uniform1f(U('uCollarSlide'),o.collarSlide||0);gl.uniform1f(U('uRowGap'),o.rowGap||1.7);
+  gl.uniform3fv(U('uKeyPos'),o.keyPos||[0.75,2.5,0.35]);gl.uniform3fv(U('uKeyDir'),kd.map(x=>x/kl));
+  gl.uniform3fv(U('uStackPos'),o.stackPos||[0.3,0,0.62]);gl.uniform3fv(U('uDbPos'),o.dbPos||[0,0,0]);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  const px=new Uint8Array(1);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4)); // sync
+  return canvas.toDataURL('image/png');
+};
+// Render several jittered samples of one frame and average them (anti-aliasing, depth of field,
+// motion blur). Returns PNG (and optionally WebP) data URLs. Used by render.js.
+window.renderAveraged=function(samples,{webp=false}={}){
+  let acc=null,w=0,h=0;
+  for(const o of samples){
+    window.renderFrame(o);w=o.w;h=o.h;
+    const px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+    if(!acc)acc=new Float32Array(w*h*4);
+    for(let i=0;i<px.length;i++)acc[i]+=px[i];
+  }
+  const out=document.createElement('canvas');out.width=w;out.height=h;
+  const ctx=out.getContext('2d');const img=ctx.createImageData(w,h);
+  for(let y=0;y<h;y++){const src=(h-1-y)*w*4,dst=y*w*4; // readPixels rows are bottom-up
+    for(let x=0;x<w*4;x+=4){img.data[dst+x]=acc[src+x]/samples.length;img.data[dst+x+1]=acc[src+x+1]/samples.length;img.data[dst+x+2]=acc[src+x+2]/samples.length;img.data[dst+x+3]=255;}}
+  ctx.putImageData(img,0,0);
+  return {png:out.toDataURL('image/png'),webp:webp?out.toDataURL('image/webp',0.8):null};
+};
+window.ready=true;
+</script></body></html>

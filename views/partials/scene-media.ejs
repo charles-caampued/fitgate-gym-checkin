@@ -1,0 +1,14 @@
+<%#
+  A rendered 3D scene (decorative). Params: scene (from res.locals.scenes) and optional cls.
+  Without JavaScript, or with reduced motion, the poster stays as a still image; with JS the
+  video loads only when it comes near the viewport (public/js/scenes.js).
+%>
+<% if (typeof scene !== 'undefined' && scene) { %>
+<div class="scene-media<%= typeof cls !== 'undefined' && cls ? ' ' + cls : '' %>" data-scene-media<%= scene.loop ? '' : ' data-play-once' %> aria-hidden="true">
+  <% if (scene.video) { %>
+  <video class="scene-media__video" muted playsinline preload="none"<%= scene.loop ? ' loop' : '' %> poster="<%= scene.poster %>" data-src="<%= scene.video %>"<% if (scene.posterEnd) { %> data-poster-end="<%= scene.posterEnd %>"<% } %>></video>
+  <% } else { %>
+  <img class="scene-media__video" src="<%= scene.posterEnd || scene.poster %>" alt="" loading="lazy" decoding="async">
+  <% } %>
+</div>
+<% } %>

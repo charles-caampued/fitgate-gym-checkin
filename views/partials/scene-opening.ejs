@@ -1,0 +1,124 @@
+<%#
+  Placeholder opening scene: a loaded barbell under a top spotlight.
+  Shown only until real footage is supplied (see docs/ASSET_MANIFEST.md).
+  Pure SVG, no external files. data-part attributes are animation hooks.
+%>
+<div class="scene scene--opening" data-scene="opening" aria-hidden="true">
+  <div class="scene__drift scene__fill">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+      <defs>
+        <radialGradient id="op-spot" cx="1080" cy="40" r="980" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#6a6a63"/>
+          <stop offset="0.22" stop-color="#45453f"/>
+          <stop offset="0.5" stop-color="#23231f"/>
+          <stop offset="1" stop-color="#090909"/>
+        </radialGradient>
+        <linearGradient id="op-floor" x1="0" y1="690" x2="0" y2="900" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#1b1b19"/>
+          <stop offset="0.12" stop-color="#121211"/>
+          <stop offset="1" stop-color="#070707"/>
+        </linearGradient>
+        <radialGradient id="op-floor-pool" cx="1100" cy="820" r="520" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1 0 0 .22 0 640)">
+          <stop offset="0" stop-color="#55554f" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#3a3a36" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="op-face" cx="1060" cy="330" r="420" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#474743"/>
+          <stop offset="0.5" stop-color="#1d1d1c"/>
+          <stop offset="1" stop-color="#0c0c0b"/>
+        </radialGradient>
+        <linearGradient id="op-edge" x1="1120" y1="0" x2="1205" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#0b0b0a"/>
+          <stop offset="0.7" stop-color="#171716"/>
+          <stop offset="1" stop-color="#2c2c29"/>
+        </linearGradient>
+        <linearGradient id="op-chrome" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e8e8e2"/>
+          <stop offset="0.28" stop-color="#9c9c96"/>
+          <stop offset="0.55" stop-color="#4a4a47"/>
+          <stop offset="0.8" stop-color="#7a7a75"/>
+          <stop offset="1" stop-color="#2a2a28"/>
+        </linearGradient>
+        <linearGradient id="op-bar" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#bdbdb6"/>
+          <stop offset="0.35" stop-color="#6d6d68"/>
+          <stop offset="0.7" stop-color="#2c2c2a"/>
+          <stop offset="1" stop-color="#121211"/>
+        </linearGradient>
+        <linearGradient id="op-bar-fade" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#090909" stop-opacity="1"/>
+          <stop offset="0.35" stop-color="#090909" stop-opacity="0"/>
+        </linearGradient>
+        <pattern id="op-knurl" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <path d="M0 0H9M0 0V9" stroke="#0b0b0a" stroke-width="2" opacity=".55"/>
+        </pattern>
+        <filter id="op-soft" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="14"/>
+        </filter>
+        <filter id="op-glow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="3.5"/>
+        </filter>
+      </defs>
+
+      <!-- room -->
+      <rect width="1600" height="900" fill="#090909"/>
+      <g class="scene__spot"><rect width="1600" height="900" fill="url(#op-spot)"/></g>
+      <rect y="690" width="1600" height="210" fill="url(#op-floor)"/>
+      <rect y="690" width="1600" height="210" fill="url(#op-floor-pool)"/>
+      <line x1="0" y1="690.5" x2="1600" y2="690.5" stroke="#f5f5f0" stroke-opacity=".05"/>
+
+      <!-- power rack in the dark behind -->
+      <g data-part="rack" fill="#141413" opacity=".9">
+        <rect x="150" y="70" width="26" height="620"/>
+        <rect x="430" y="110" width="22" height="580"/>
+        <rect x="150" y="70" width="302" height="14"/>
+        <g fill="#0b0b0a">
+          <% for (let y = 120; y < 660; y += 34) { %><rect x="159" y="<%= y %>" width="8" height="12" rx="3"/><% } %>
+        </g>
+        <rect x="140" y="410" width="80" height="10" fill="#1d1d1b"/>
+      </g>
+
+      <!-- the barbell (lifted as one unit during the transition) -->
+      <g data-part="barbell">
+        <ellipse cx="1150" cy="868" rx="300" ry="30" fill="#000" opacity=".85" filter="url(#op-soft)"/>
+
+        <!-- far plate, mostly in shadow -->
+        <g opacity=".75">
+          <ellipse cx="292" cy="590" rx="62" ry="148" fill="#121211"/>
+          <ellipse cx="276" cy="590" rx="62" ry="148" fill="#0c0c0b"/>
+        </g>
+
+        <!-- bar receding to the left -->
+        <polygon points="1130,500 1130,536 260,604 260,584" fill="url(#op-bar)"/>
+        <polygon points="1000,510 1000,532 400,580 400,566" fill="url(#op-knurl)"/>
+        <polygon points="1130,496 1130,540 260,606 260,580" fill="url(#op-bar-fade)"/>
+
+        <!-- inner collar -->
+        <rect x="1050" y="486" width="42" height="64" rx="6" fill="url(#op-chrome)"/>
+
+        <!-- big plate: rim edge then face -->
+        <ellipse cx="1172" cy="518" rx="176" ry="352" fill="url(#op-edge)"/>
+        <path d="M1172 166 A176 352 0 0 1 1172 870" fill="none" stroke="#dfff00" stroke-opacity=".55" stroke-width="5" filter="url(#op-glow)"/>
+        <path d="M1172 170 A174 348 0 0 1 1300 330" fill="none" stroke="#f5f5f0" stroke-opacity=".25" stroke-width="2"/>
+        <ellipse cx="1128" cy="518" rx="176" ry="352" fill="url(#op-face)"/>
+        <ellipse cx="1128" cy="518" rx="160" ry="322" fill="none" stroke="#f5f5f0" stroke-opacity=".07" stroke-width="3"/>
+        <ellipse cx="1128" cy="518" rx="118" ry="238" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="6"/>
+        <ellipse cx="1128" cy="518" rx="116" ry="235" fill="none" stroke="#f5f5f0" stroke-opacity=".05" stroke-width="2"/>
+        <text x="0" y="0" transform="translate(1128 330) scale(.5 1)" text-anchor="middle"
+              font-family="Big Shoulders Display Variable, Arial Narrow, sans-serif" font-weight="800" font-size="72"
+              fill="#2c2c29">20</text>
+        <text x="0" y="0" transform="translate(1128 735) scale(.5 1)" text-anchor="middle"
+              font-family="Big Shoulders Display Variable, Arial Narrow, sans-serif" font-weight="800" font-size="40"
+              fill="#252523">KG</text>
+        <path d="M1128 168 A176 350 0 0 0 990 300" fill="none" stroke="#f5f5f0" stroke-opacity=".22" stroke-width="2.5"/>
+
+        <!-- hub and sleeve end -->
+        <ellipse cx="1128" cy="518" rx="44" ry="86" fill="#1c1c1b"/>
+        <ellipse cx="1124" cy="518" rx="32" ry="62" fill="url(#op-chrome)"/>
+        <rect x="1124" y="490" width="166" height="56" fill="url(#op-chrome)"/>
+        <ellipse cx="1290" cy="518" rx="14" ry="28" fill="#cfcfc8"/>
+        <ellipse cx="1290" cy="518" rx="10" ry="20" fill="#8a8a85"/>
+      </g>
+    </svg>
+  </div>
+</div>

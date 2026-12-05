@@ -1,0 +1,31 @@
+<%
+  const onHome = currentPath === '/';
+  const anchor = (id) => (onHome ? '#' + id : '/#' + id);
+%>
+<header class="site-header" data-site-header>
+  <div class="wrap site-header__inner">
+    <%- include('wordmark') %>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-nav-toggle>
+      <span class="visually-hidden">Menu</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 8h16M4 16h16"/>
+      </svg>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Main" data-site-nav>
+      <ul class="site-nav__links" role="list">
+        <li><a href="<%= anchor('plans') %>">Plans</a></li>
+        <li><a href="<%= anchor('how-it-works') %>">How it works</a></li>
+        <li><a href="<%= anchor('crowd') %>">Live crowd</a></li>
+        <li><a href="<%= anchor('faq') %>">FAQ</a></li>
+      </ul>
+      <div class="site-nav__actions">
+        <% if (currentUser) { %>
+        <a class="btn btn--volt btn--small" href="/dashboard">My dashboard</a>
+        <% } else { %>
+        <a class="text-link" href="/login"<%- currentPath === '/login' ? ' aria-current="page"' : '' %>>Log in</a>
+        <a class="btn btn--volt btn--small" href="/register">Join</a>
+        <% } %>
+      </div>
+    </nav>
+  </div>
+</header>
