@@ -1,0 +1,100 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div>
+    <h1>Front desk</h1>
+    <p>Find a member, register a walk-in, and see who needs to renew.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--volt" href="/staff/check-in">Check in / out</a>
+    <a class="btn btn--ghost" href="/members/new">Register walk-in</a>
+  </div>
+</div>
+
+<form class="toolbar" method="get" action="/members" role="search">
+  <div class="field">
+    <label for="desk-q">Find a member</label>
+    <input id="desk-q" type="search" name="q" placeholder="Name, member ID, email or phone" autocomplete="off">
+  </div>
+  <button class="btn btn--ghost" type="submit">Search</button>
+</form>
+
+<div class="stats">
+  <a class="stat" href="/members?status=active"><span class="stat__label">Active members</span><span class="stat__value figure stat__value--volt"><%= counts.active %></span></a>
+  <a class="stat" href="/members?status=expiring"><span class="stat__label">Ending within 7 days</span><span class="stat__value figure"><%= counts.expiringSoon %></span></a>
+  <a class="stat" href="/members?status=expired"><span class="stat__label">Expired</span><span class="stat__value figure"><%= counts.expired %></span></a>
+  <a class="stat" href="/staff/check-in"><span class="stat__label">Inside now (of <%= occupancy.capacity %>)</span><span class="stat__value figure"><%= occupancy.inside %></span><span class="meter" role="img" aria-label="<%= occupancy.inside %> of <%= occupancy.capacity %> places used"><span class="meter__fill" data-fill="<%= Math.min(100, Math.round((occupancy.inside / Math.max(1, occupancy.capacity)) * 100)) %>"></span></span><span class="live-dot" aria-hidden="true"></span></a>
+</div>
+
+<% if (stale.length) { %>
+<section class="panel panel--warn" aria-labelledby="stale-title">
+  <div class="panel__head"><h2 id="stale-title">Forgot to check out?</h2><span class="muted">Open longer than <%= occupancy.settings.stale_visit_hours %> hours</span></div>
+  <p class="field__hint">Close each visit with the time they most likely left and a short reason. It is logged; the system never guesses exit times for you.</p>
+  <ul class="notes" role="list">
+  <% stale.forEach(function (v) { %>
+    <li>
+      <strong><%= v.full_name %></strong> <span class="code"><%= v.member_code %></span>
+      <p>Checked in <%= fmt.dateTime(v.checked_in_at) %></p>
+      <form class="inline-form" method="post" action="/staff/visits/<%= v.id %>/correct">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <label class="visually-hidden" for="out-<%= v.id %>">Left at</label>
+        <input id="out-<%= v.id %>" type="datetime-local" name="checked_out_at" required>
+        <label class="visually-hidden" for="why-<%= v.id %>">Reason</label>
+        <input id="why-<%= v.id %>" name="reason" placeholder="Reason, e.g. forgot to scan out" required minlength="5">
+        <button class="btn btn--ghost btn--small" type="submit">Close visit</button>
+      </form>
+    </li>
+  <% }) %>
+  </ul>
+</section>
+<% } %>
+
+<div class="dash-grid">
+  <section class="panel" aria-labelledby="exp-title">
+    <div class="panel__head"><h2 id="exp-title">Remind these members</h2><a class="text-link" href="/members?status=expiring">All ending soon</a></div>
+    <% if (expiring.length === 0) { %>
+      <p class="empty">No memberships end in the next 7 days.</p>
+    <% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Member</th><th scope="col">ID</th><th scope="col">Access until</th></tr></thead>
+      <tbody>
+      <% expiring.forEach(function (m) { %>
+        <tr><td><a href="/members/<%= m.id %>"><%= m.fullName %></a></td><td class="code"><%= m.memberCode %></td><td class="num"><%= fmt.dateTime(m.accessUntil) %></td></tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+
+  <aside>
+    <section class="panel" aria-labelledby="in-title">
+      <div class="panel__head"><h2 id="in-title">Inside now</h2><a class="text-link" href="/staff/check-in">Check in</a></div>
+      <% if (inside.length === 0) { %><%- include('../partials/empty-art', { art: 'dumbbells' }) %><p class="empty">Nobody is checked in.</p><% } else { %>
+      <ul class="notes" role="list">
+        <% inside.forEach(function (v) { %>
+        <li class="inside-row"><div><strong><%= v.full_name %></strong><p><span class="code"><%= v.member_code %></span> · since <%= fmt.dateTime(v.checked_in_at) %></p></div>
+          <form method="post" action="/staff/visits/<%= v.id %>/check-out"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><button class="btn btn--ghost btn--small" type="submit">Check out</button></form></li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </section>
+    <section class="panel" aria-labelledby="new-title">
+      <div class="panel__head"><h2 id="new-title">Newest members</h2></div>
+      <ul class="notes" role="list">
+        <% recent.forEach(function (m) { %>
+        <li><strong><a class="text-link" href="/members/<%= m.id %>"><%= m.fullName %></a></strong><p><span class="code"><%= m.memberCode %></span> · <%= m.registrationChannel === 'online' ? 'Signed up online' : 'Registered at the desk' %> · <%= fmt.date(m.createdAt) %></p></li>
+        <% }) %>
+      </ul>
+    </section>
+    <section class="panel" aria-labelledby="sn-title">
+      <div class="panel__head"><h2 id="sn-title">Desk notes</h2></div>
+      <% if (staffNotes.length === 0) { %><p class="empty">No notes.</p><% } else { %>
+      <ul class="notes" role="list">
+        <% staffNotes.forEach(function (n) { %>
+        <li><strong><%= n.title %></strong><p><%= n.body %> <% if (n.link) { %><a class="text-link" href="<%= n.link %>">Open list</a><% } %></p><time datetime="<%= n.created_at %>"><%= fmt.dateTime(n.created_at) %></time></li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </section>
+  </aside>
+</div>
+<%- include('../partials/app-end') %>

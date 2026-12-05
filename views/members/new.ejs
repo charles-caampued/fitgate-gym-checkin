@@ -1,0 +1,19 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="/members">Members</a>
+    <h1>Register a walk-in</h1>
+    <p>Only what the gym needs. Payment is recorded after this step.</p>
+  </div>
+</div>
+<form class="form" method="post" action="/members" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+  <% if (error) { %><p class="alert alert--error" role="alert"><%= error %></p><% } %>
+  <%- include('../partials/field', { name: 'full_name', label: 'Full name', value: values.full_name, autocomplete: 'off', required: true, maxlength: 120 }) %>
+  <%- include('../partials/field', { name: 'phone', label: 'Mobile number', type: 'tel', value: values.phone, inputmode: 'tel', placeholder: '0917 123 4567', autocomplete: 'off' }) %>
+  <%- include('../partials/field', { name: 'email', label: 'Email (optional)', type: 'email', value: values.email, autocomplete: 'off', hint: 'With an email the member can later set up online access using their member ID.' }) %>
+  <%- include('../partials/field', { name: 'emergency_contact_name', label: 'Emergency contact name (optional)', value: values.emergency_contact_name, autocomplete: 'off' }) %>
+  <%- include('../partials/field', { name: 'emergency_contact_phone', label: 'Emergency contact number (optional)', type: 'tel', value: values.emergency_contact_phone, inputmode: 'tel', autocomplete: 'off' }) %>
+  <button class="btn btn--volt" type="submit">Register member</button>
+</form>
+<%- include('../partials/app-end') %>

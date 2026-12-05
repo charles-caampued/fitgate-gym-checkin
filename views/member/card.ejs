@@ -1,0 +1,35 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div>
+    <h1>Member card</h1>
+    <p>Show this at the front desk. Turn your screen brightness up if the scanner struggles.</p>
+  </div>
+</div>
+<div class="dash-grid">
+  <section aria-label="Your member card">
+    <figure class="member-card member-card--live" data-tilt><span class="member-card__glare" aria-hidden="true"></span>
+      <span class="member-card__brand"><%= brand.name %></span>
+      <span class="member-card__sample"><%- include('../partials/status-pill', { state: status.state, expiringSoon: status.expiringSoon }) %></span>
+      <div class="member-card__qr member-card__qr--live"><img src="<%= qr.src %>" alt="QR code for checking in" width="320" height="320"></div>
+      <div class="member-card__who">
+        <p class="member-card__name"><%= member.fullName %></p>
+        <p class="member-card__id figure"><%= member.memberCode %></p>
+        <p class="member-card__meta"><%= status.state === 'active' ? 'Valid until ' + status.accessUntilLabel : status.state === 'expired' ? 'Expired ' + status.expiredAtLabel : status.state === 'scheduled' ? 'Starts ' + status.startsAtLabel : 'No plan yet' %></p>
+      </div>
+    </figure>
+    <p class="field__hint">The QR contains a random code only, not your name or number. <%= qr.source === 'goqr' ? 'Image made by goQR (api.qrserver.com).' : 'goQR could not be reached, so this image was drawn by FitGate itself; it works the same.' %> If you think someone copied it, replace it:</p>
+    <form method="post" action="/member/card/rotate"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><button class="btn btn--ghost btn--small" type="submit">Get a new QR code</button></form>
+  </section>
+  <section class="panel" aria-labelledby="visits-title">
+    <div class="panel__head"><h2 id="visits-title">Your visits</h2></div>
+    <% if (visits.length === 0) { %><%- include('../partials/empty-art', { art: 'dumbbells' }) %><p class="empty">No visits yet. Your check-ins will show here.</p><% } else { %>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">In</th><th scope="col">Out</th></tr></thead>
+      <tbody>
+      <% visits.forEach(function (v) { %><tr><td class="num"><%= fmt.dateTime(v.checked_in_at) %></td><td class="num"><%= v.checked_out_at ? fmt.dateTime(v.checked_out_at) : 'Inside now' %></td></tr><% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+</div>
+<%- include('../partials/app-end') %>

@@ -1,0 +1,153 @@
+<%- include('../partials/app-start') %>
+<div class="page-head">
+  <div>
+    <a class="crumb" href="/members">Members</a>
+    <h1><%= member.fullName %></h1>
+    <p><span class="code"><%= member.memberCode %></span> · <%- include('../partials/status-pill', { state: status.state, accountStatus: member.accountStatus, expiringSoon: status.expiringSoon }) %></p>
+  </div>
+</div>
+
+<section class="summary" aria-label="Membership">
+  <div>
+    <% if (status.state === 'active') { %>
+      <p><span class="summary__big figure"><%= status.daysLeft %></span> <span class="summary__unit"><%= status.daysLeft === 1 ? 'day left' : 'days left' %></span></p>
+      <h2><%= status.currentPlan %> · access until <%= status.accessUntilLabel %></h2>
+      <p><%= member.accountStatus === 'active' ? 'Can check in.' : 'Account is ' + member.accountStatus + ': cannot check in.' %></p>
+    <% } else if (status.state === 'expired') { %>
+      <p><span class="summary__big summary__big--off figure">0</span> <span class="summary__unit">days left</span></p>
+      <h2>Expired on <%= status.expiredAtLabel %></h2>
+      <p>Cannot check in until they renew.</p>
+    <% } else if (status.state === 'scheduled') { %>
+      <h2>Starts <%= status.startsAtLabel %></h2>
+    <% } else { %>
+      <p><span class="summary__big summary__big--off figure">0</span> <span class="summary__unit">days left</span></p>
+      <h2>No plan paid yet</h2>
+      <p>Record a payment below to start their plan.</p>
+    <% } %>
+  </div>
+</section>
+
+<div class="dash-grid">
+  <div>
+    <section class="panel" aria-labelledby="hist-title">
+      <div class="panel__head"><h2 id="hist-title">Membership history</h2></div>
+      <% if (periods.length === 0) { %><%- include('../partials/empty-art', { art: 'stack' }) %><p class="empty">No plans yet.</p><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Plan</th><th scope="col">From</th><th scope="col">Until</th><th scope="col">Paid</th></tr></thead>
+        <tbody>
+        <% periods.forEach(function (p) { %>
+          <tr><td><%= p.plan_name %></td><td class="num"><%= fmt.dateTime(p.starts_at) %></td><td class="num"><%= fmt.dateTime(p.ends_at) %></td><td class="num"><%= fmt.peso(p.amount_centavos) %> <span class="muted"><%= p.payment_method === 'gcash' ? 'GCash' : 'cash' %></span></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </section>
+    <section class="panel" aria-labelledby="pay-title">
+      <div class="panel__head"><h2 id="pay-title">Take a payment</h2></div>
+      <% if (member.accountStatus !== 'active') { %>
+        <p class="empty">Reactivate this account before taking payment.</p>
+      <% } else { %>
+      <form class="inline-form" method="post" action="/members/<%= member.id %>/payments/cash">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <label class="visually-hidden" for="cash-plan">Plan</label>
+        <select id="cash-plan" name="plan">
+          <% plans.forEach(function (p) { %><option value="<%= p.code %>"><%= p.name %> · <%= p.price %></option><% }) %>
+        </select>
+        <button class="btn btn--volt btn--small" type="submit">Record cash payment</button>
+      </form>
+      <% if (gcashEnabled) { %>
+      <form class="inline-form" method="post" action="/members/<%= member.id %>/payments/gcash">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <label class="visually-hidden" for="gcash-plan">Plan for GCash</label>
+        <select id="gcash-plan" name="plan">
+          <% plans.forEach(function (p) { %><option value="<%= p.code %>"><%= p.name %> · <%= p.price %></option><% }) %>
+        </select>
+        <button class="btn btn--ghost btn--small" type="submit">Start GCash payment</button>
+      </form>
+      <% } %>
+      <p class="field__hint">Cash is confirmed when you record it. GCash is confirmed only after GCash tells us, never by the member showing a screenshot. <%= gcashNote %></p>
+      <% } %>
+      <% if (payments.length) { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Date</th><th scope="col">Plan</th><th scope="col">Amount</th><th scope="col">Method</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+        <% payments.forEach(function (p) { %>
+          <tr><td class="num"><%= fmt.dateTime(p.paid_at || p.created_at) %></td><td><%= p.plan_name_snapshot %></td><td class="num"><%= fmt.peso(p.amount_centavos) %></td><td><%= p.method === 'gcash' ? 'GCash' : 'Cash' %></td>
+          <td><% if (p.receipt_number) { %><a href="/payments/<%= p.id %>/receipt"><%= p.receipt_number %></a><% } else { %><%= p.status %><% } %></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </section>
+    <section class="panel" aria-labelledby="att-title">
+      <div class="panel__head"><h2 id="att-title">Visits</h2></div>
+      <% if (visits.length === 0) { %><p class="empty">No visits yet.</p><% } else { %>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">In</th><th scope="col">Out</th><th scope="col">How</th></tr></thead>
+        <tbody>
+        <% visits.forEach(function (v) { %>
+          <tr><td class="num"><%= fmt.dateTime(v.checked_in_at) %></td><td class="num"><%= v.checked_out_at ? fmt.dateTime(v.checked_out_at) : 'Inside now' %></td><td class="muted"><%= v.check_in_method === 'qr' ? 'QR' : 'ID typed' %><%= v.check_out_method === 'correction' ? ' · corrected: ' + v.correction_reason : '' %></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </section>
+  </div>
+
+  <aside>
+    <section class="panel" aria-labelledby="prof-title">
+      <div class="panel__head"><h2 id="prof-title">Profile</h2></div>
+      <dl class="dl">
+        <dt>Phone</dt><dd><%= fmt.phone(member.phone) %></dd>
+        <dt>Email</dt><dd><%= member.email || 'None given' %></dd>
+        <dt>Online access</dt><dd><%= member.hasOnlineAccess ? 'Yes' : 'Not set up' %></dd>
+        <dt>Registered</dt><dd><%= fmt.date(member.createdAt) %>, <%= member.registrationChannel === 'online' ? 'online' : 'at the desk' %></dd>
+        <dt>Emergency contact</dt><dd><%= member.emergencyContactName ? member.emergencyContactName + (member.emergencyContactPhone ? ', ' + fmt.phone(member.emergencyContactPhone) : '') : '—' %></dd>
+      </dl>
+    </section>
+    <section class="panel" aria-labelledby="edit-title">
+      <div class="panel__head"><h2 id="edit-title">Edit details</h2></div>
+      <% if (editError) { %><p class="alert alert--error" role="alert"><%= editError %></p><% } %>
+      <form method="post" action="/members/<%= member.id %>/edit" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <%- include('../partials/field', { idPrefix: 'edit-', name: 'full_name', label: 'Full name', value: editValues.full_name, errors: editErrors, autocomplete: 'off', required: true, maxlength: 120 }) %>
+        <%- include('../partials/field', { idPrefix: 'edit-', name: 'phone', label: 'Mobile number', type: 'tel', value: editValues.phone, errors: editErrors, inputmode: 'tel', hint: 'Optional. Example: 0917 123 4567' }) %>
+        <%- include('../partials/field', { idPrefix: 'edit-', name: 'emergency_contact_name', label: 'Emergency contact name', value: editValues.emergency_contact_name, errors: editErrors, maxlength: 120 }) %>
+        <%- include('../partials/field', { idPrefix: 'edit-', name: 'emergency_contact_phone', label: 'Emergency contact number', type: 'tel', value: editValues.emergency_contact_phone, errors: editErrors, inputmode: 'tel' }) %>
+        <button class="btn btn--volt btn--small" type="submit">Save details</button>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="qr-title">
+      <div class="panel__head"><h2 id="qr-title">QR code</h2></div>
+      <p class="field__hint">Replace the member's QR if their phone was lost or someone else used their code. Old copies stop working at once.</p>
+      <form method="post" action="/members/<%= member.id %>/qr/rotate"><input type="hidden" name="_csrf" value="<%= csrfToken() %>"><button class="btn btn--ghost btn--small" type="submit">Replace QR code</button></form>
+    </section>
+    <section class="panel" aria-labelledby="del-title">
+      <div class="panel__head"><h2 id="del-title">Delete member</h2></div>
+      <% if (canDelete) { %>
+        <p class="field__hint">Use this only for a registration made by mistake. It cannot be undone.</p>
+        <form method="post" action="/members/<%= member.id %>/delete" data-confirm="Delete <%= member.fullName %> (<%= member.memberCode %>)? This cannot be undone.">
+          <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+          <button class="btn btn--danger btn--small" type="submit">Delete member</button>
+        </form>
+      <% } else { %>
+        <p class="field__hint">This member has payments, plans or visits, so the record is kept for the gym's history. <%= currentUser.role === 'owner' ? 'Deactivate the account below instead.' : 'Ask the owner to deactivate the account instead.' %></p>
+      <% } %>
+    </section>
+    <% if (currentUser.role === 'owner') { %>
+    <section class="panel" aria-labelledby="acct-title">
+      <div class="panel__head"><h2 id="acct-title">Account</h2></div>
+      <form class="inline-form" method="post" action="/members/<%= member.id %>/status">
+        <input type="hidden" name="_csrf" value="<%= csrfToken() %>">
+        <label class="visually-hidden" for="acct-status">Account status</label>
+        <select id="acct-status" name="status">
+          <% ['active', 'suspended', 'deactivated'].forEach(function (s) { %><option value="<%= s %>" <%= member.accountStatus === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase() + s.slice(1) %></option><% }) %>
+        </select>
+        <button class="btn btn--ghost btn--small" type="submit">Save status</button>
+      </form>
+      <p class="field__hint">Suspended or deactivated members cannot log in or check in. Their payments and visits are kept.</p>
+    </section>
+    <% } %>
+  </aside>
+</div>
+<%- include('../partials/app-end') %>
