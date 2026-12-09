@@ -23,6 +23,12 @@ export function initMemberSearch() {
   let timer = 0;
   let controller = null;
 
+  // Live search is running, so the Search button is not needed: hide it (Enter still works).
+  // Without JavaScript this line never runs and the button stays, so the form still works.
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.hidden = true;
+  form.classList.add('is-live');
+
   const currentUrl = () => {
     const params = new URLSearchParams(new FormData(form));
     for (const [k, v] of [...params]) if (!v.trim()) params.delete(k);
