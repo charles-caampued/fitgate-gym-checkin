@@ -109,7 +109,7 @@ tools/hero-render/  Node.js renderer that produced the hero videos (offline tool
 | Built-in modules (fs, path, events, crypto, url, child_process) | fs: `src/db/migrate.js`, `src/db/connection.js`, `scripts/build.js`; path: `src/config/index.js`; events: `src/services/events.js`; crypto: `src/services/memberIdentity.js` → `newQrToken` (`randomBytes`), `src/middleware/csrf.js` and `paymentService.verifyXenditToken` (`timingSafeEqual`), `chartImageService.renderPng` (SHA-256 cache key); url: `tools/hero-render/render.js` (`pathToFileURL`); child_process: `scripts/build.js` |
 | Web server, HTTP methods, REST, JSON | `src/routes/apiRoutes.js`: GET, POST, PUT, PATCH, DELETE under `/api` (section 7); `src/app.js` → `createApp` |
 | Middleware (built-in, custom, third-party, error handling) | Built-in: `express.json`, `express.urlencoded`, `express.static` (`src/app.js`); custom: `src/middleware/auth.js` → `requireRole`, `loadUser`; `csrf.js` → `csrfProtection`; `flash.js`; third-party: helmet (`security.js`), express-session, express-rate-limit, compression; error handling: `src/middleware/errorHandler.js` |
-| Git and GitHub | Group repository with feature branches and pull requests (see `docs/REPOSITORY_SETUP_CHECKLIST.md`). PENDING: repository not created yet. |
+| Git and GitHub | Group repository [`charles-caampued/fitgate-gym-checkin`](https://github.com/charles-caampued/fitgate-gym-checkin): one feature branch per change, merged through pull requests reviewed by another member (PRs #1–#3: the three members' parts; #4: contributors docs; #5–#8: member search, QR scanning, script caching), merged branches deleted (see `docs/REPOSITORY_SETUP_CHECKLIST.md`) |
 
 ## 7. RESTful API
 
@@ -162,7 +162,16 @@ Base path `/api`. JSON in and out. State-changing requests need the session cook
 
 All three are called from the server only. Tests replace them with `mock.method(globalThis, 'fetch', …)` and never reach the internet.
 
-**Payment proof (required by the course): PENDING.** After adding Xendit test keys and deploying, add four screenshots here: the pay button with the test-mode note, Xendit's hosted test checkout, the paid record with its reference and receipt number, and `GET /api/payments/:id` from the live site.
+**Payment proof (required by the course).** A Monthly GCash payment of ₱1,200 on the live site, Xendit **test mode** (no real money), 9 December 2026, member Andrea Reyes (FG-000041), reference `FGP-20261209-76ED1239`, receipt `FG-R-2026-000026`:
+
+| Step | Screenshot |
+|---|---|
+| 1. Pay page with the test-mode note | ![Pay with GCash, test-mode note](docs/screenshots/payment-1-pay-test-note.png) |
+| 2. Xendit's hosted test checkout (GCash details never reach FitGate) | ![Xendit eWallet test payment](docs/screenshots/payment-2-xendit-checkout.png) |
+| 3. Paid record with reference and receipt number (marked paid by the verified webhook, not by the redirect) | ![Payment confirmed](docs/screenshots/payment-3-confirmed.png) ![Receipt](docs/screenshots/payment-3b-receipt.png) |
+| 4. `GET /api/payments/26` on the live site: `"status": "paid"`, reference, receipt number | ![GET /api/payments/26](docs/screenshots/payment-4-api-payment.png) |
+
+The same reference appears in the Xendit test dashboard under Transactions as a successful PH GCASH payment of PHP 1,200. Because Render's free plan resets the database on every restart, this record is gone from the live site after the next restart; the screenshots are the evidence.
 
 ## 9. Installation and run
 
@@ -244,11 +253,11 @@ All names are made up, emails use the reserved `.test` domain, phone numbers use
 
 | Role | Email | Password |
 |---|---|---|
-| Owner | `owner@fitgate.test` | value of `DEMO_OWNER_PASSWORD` (PENDING: write the demo password here, or share it privately with the panel) |
+| Owner | `owner@fitgate.test` | value of `DEMO_OWNER_PASSWORD` |
 | Staff | `staff@fitgate.test` | value of `DEMO_STAFF_PASSWORD` |
 | Member | `member@fitgate.test` | value of `DEMO_MEMBER_PASSWORD` |
 
-Every other sample account of a role (for example `adrian.abad@example.test`, owner; `adrian.umali@example.test`, staff; `mara.ocampo@example.test`, member) uses the same role password.
+Every other sample account of a role (for example `adrian.abad@example.test`, owner; `adrian.umali@example.test`, staff; `mara.ocampo@example.test`, member) uses the same role password. The passwords are set as environment variables in Render and are given to the panel privately on presentation day; they are never written in the repository.
 
 ## 12. Testing
 
@@ -259,19 +268,23 @@ npm test > docs/test-results.txt       # save the output for the documentation
 
 | Suite | Tests | Covers |
 |---|---:|---|
-| `test/unit/` | 52 | Money in centavos, Manila time, membership dates (month end, leap years, renewals, exact boundaries), crowd levels, database constraints |
-| `test/services/` | 82 | Registration and login, members (edit, delete rules), memberships, payments (cash, GCash, webhook token, duplicates, amount mismatch, late capture, cancel), attendance (duplicate, expired, capacity, correction), analytics and CSV, external APIs (goQR and QuickChart mocked with `mock.method`, success, cache, timeout, 429, fallback), sample-data rules |
-| `test/api/` | 50 | Endpoints over HTTP with `fetch` on `app.listen(0)`: 200/201/204, 400 validation, 401/403 roles and CSRF, 404, 409, webhook, PUT/DELETE, PNG chart, `/architecture` |
+| `test/unit/` | 57 | Money in centavos, Manila time, membership dates (month end, leap years, renewals, exact boundaries), crowd levels, database constraints, search-text parsing (`searchQuery.js`) |
+| `test/services/` | 90 | Registration and login, members (edit, delete rules, search: words in any order, phone formats, member ID, accents, ranking), memberships, payments (cash, GCash, webhook token, duplicates, amount mismatch, late capture, cancel), attendance (duplicate, expired, capacity, correction), analytics and CSV, external APIs (goQR and QuickChart mocked with `mock.method`, success, cache, timeout, 429, fallback), sample-data rules |
+| `test/api/` | 54 | Endpoints over HTTP with `fetch` on `app.listen(0)`: 200/201/204, 400 validation, 401/403 roles and CSRF, 404, 409, webhook, PUT/DELETE, PNG chart, `/architecture`, script caching headers |
 
 **Why `node:test` and not Jest + Supertest.** The CS-19 case card suggests Jest + Supertest. The ELEC3 requirements guide (SY 2026–2027) names Node's built-in `node:test` and `node:assert` as the test framework, so FitGate follows the guide: the same kinds of tests (unit, service, HTTP endpoint), with no extra test packages. HTTP tests call the running app with `fetch` instead of Supertest.
 
 Every business rule has positive, negative and boundary cases; async functions have resolved and rejected Promise tests; external calls are mocked.
 
-**Evidence.** `npm test` on Windows 11 with Node.js 26.13.1 (3 Dec 2026): **188 passed, 0 failed** ([`docs/test-results.txt`](docs/test-results.txt)). The runner reports 188 because it also lists the 4 helper files in `test/helpers/` as passing entries; the project has 184 tests. **PENDING:** add the screenshot of the passing run here. Earlier authoring-environment run: [`docs/test-evidence/sandbox-run.txt`](docs/test-evidence/sandbox-run.txt).
+**Evidence.** `npm test` on Windows 11 with Node.js 26 on `main` after PR #8 (9 Dec 2026): **205 passed, 0 failed**. The runner lists 205 entries because it also counts the 4 helper files in `test/helpers/`; the project has 201 tests.
+
+![npm test: 205 passed, 0 failed](docs/screenshots/npm-test-pass.png)
+
+Full text output of the same day's run on the PR #5 branch (one test fewer, before PR #7): [`docs/test-results.txt`](docs/test-results.txt). Earlier authoring-environment run: [`docs/test-evidence/sandbox-run.txt`](docs/test-evidence/sandbox-run.txt).
 
 ## 13. Deployment
 
-Platform: **Render** free web service, configured by [`render.yaml`](render.yaml). **Status: PENDING (not deployed yet).**
+Platform: **Render** free web service, configured by [`render.yaml`](render.yaml). **Status: deployed** at **https://fitgate-oiwv.onrender.com** (Blueprint, auto-deploy on every merge to `main`; payments with Xendit in test mode, webhooks verified).
 
 1. Push the repository to GitHub (with `package-lock.json`).
 2. Render → **New → Blueprint** → select the repository.
@@ -280,7 +293,14 @@ Platform: **Render** free web service, configured by [`render.yaml`](render.yaml
 5. In Xendit test mode, set the payment webhook URL to `https://<service>.onrender.com/api/webhooks/xendit`.
 6. On the live URL: log in with each role, run a check-in, open Reports (QuickChart) and the member card (goQR), make a test payment, and open `/architecture`.
 
-Free-tier limits that apply (Render docs, checked November 2026): the service sleeps after 15 minutes without traffic and takes about a minute to wake, and there is no permanent disk, so the SQLite file is rebuilt and reseeded at every restart or redeploy. Open the site a few minutes before presenting. **PENDING:** note the limits you actually ran into after deploying.
+Free-tier limits that apply (Render docs, checked November 2026): the service sleeps after 15 minutes without traffic and takes about a minute to wake, and there is no permanent disk, so the SQLite file is rebuilt and reseeded at every restart or redeploy. Open the site a few minutes before presenting.
+
+What we actually ran into after deploying (December 2026):
+
+- **Sleep and wake-up:** after 15 idle minutes the first request took roughly 30–60 seconds while the service started.
+- **Data resets on every restart or deploy:** test payments and check-ins made during a rehearsal were gone the next day, and every merge to `main` logged everyone out (sessions live in the same SQLite file). The server reseeds the sample data automatically, so the system is always usable; we keep screenshots as evidence instead.
+- **Old scripts in the browser after a deploy:** scripts loaded by `app.js` (for example `member-search.js`) were cached for 7 days, so a fix did not show until the cache expired. Fixed in PR #7: our own scripts are sent with `Cache-Control: no-cache` (a quick 304 when unchanged); images, videos, fonts and vendor files keep the long cache.
+- **Camera check-in needs HTTPS:** works on the Render URL (HTTPS) and on `localhost`, not on a LAN IP.
 
 ## 14. AI Slop vs engineered comparison
 
@@ -313,6 +333,8 @@ The unreviewed AI versions are in [`ai-slop/`](ai-slop/) (prompts, dates and fin
 | Claude (Anthropic), in claude.ai | Generating most of the application code stage by stage (specification, backend, frontend, payments, check-in, analytics), the Node.js hero-video renderer and the rendered clips, tests, documentation, the pre-GitHub audit and fixes, and the unreviewed AI-slop versions in `ai-slop/` |
 | Claude skills: frontend-design | Visual direction of the public site and dashboards |
 | Creative Claw (Nano Banana 2 image model, MiniMax H3 Max video model) | The AI-generated login and Join clips of a fictional athlete (`athlete-login.mp4`, `athlete-join.mp4`) and their posters |
+| Claude, with Claude in Chrome | Guiding the Render deployment and Xendit test-mode setup (webhook URLs, payment channels, environment variable names; the secret key and webhook token were entered by the group), the live GCash test payment and its screenshots, the member-search improvements and QR scanning fixes (PRs #5–#8), and the user guide and defense reviewer |
+| ChatGPT (OpenAI) | Talking through the CS-19 case card and the requirements before development |
 
 
 The group reviewed, ran and tested the generated code. Every member must be able to explain it in their own words (ELEC3 section 8).
