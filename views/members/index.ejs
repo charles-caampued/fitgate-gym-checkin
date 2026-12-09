@@ -18,7 +18,7 @@
     <p class="field__hint" id="q-hint" data-search-hint>Results update as you type. Press / to search, Esc to clear.</p>
   </div>
   <% if (result.status !== 'all') { %><input type="hidden" name="status" value="<%= result.status %>"><% } %>
-  <button class="btn btn--ghost" type="submit">Search</button>
+  <noscript><button class="btn btn--ghost" type="submit">Search</button></noscript>
 </form>
 <div class="search-results" data-search-results>
 <nav class="segmented" aria-label="Filter by membership status">
