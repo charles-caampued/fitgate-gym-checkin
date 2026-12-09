@@ -38,10 +38,11 @@
 <div class="table-wrap">
   <table class="table">
     <caption class="visually-hidden">Members, page <%= result.page %> of <%= result.pages %></caption>
-    <thead><tr><th scope="col">Name</th><th scope="col">Member ID</th><th scope="col">Membership</th><th scope="col">Access until</th><th scope="col">Contact</th></tr></thead>
+    <thead><tr><th scope="col" class="row-num"><span aria-hidden="true">#</span><span class="visually-hidden">Number</span></th><th scope="col">Name</th><th scope="col">Member ID</th><th scope="col">Membership</th><th scope="col">Access until</th><th scope="col">Contact</th></tr></thead>
     <tbody>
-      <% result.rows.forEach(function (m) { %>
+      <% result.rows.forEach(function (m, i) { %>
       <tr>
+        <td class="row-num num"><%= (result.page - 1) * result.pageSize + i + 1 %></td>
         <td><a href="/members/<%= m.id %>" data-hl><%= m.fullName %></a></td>
         <td class="code" data-hl><%= m.memberCode %></td>
         <td><%- include('../partials/status-pill', { state: m.membershipState, accountStatus: m.accountStatus, expiringSoon: m.membershipState === 'active' && m.accessUntil && (new Date(m.accessUntil) - Date.now()) <= 7 * 864e5 }) %></td>

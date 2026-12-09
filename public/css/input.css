@@ -1798,6 +1798,15 @@ a.stat:hover {
 .table tbody tr:hover {
   background: rgba(245, 245, 240, 0.03);
 }
+/* Row number in the member list: narrow, quiet, right-aligned, clear of the volt hover edge. */
+.table th.row-num,
+.table td.row-num {
+  width: 1%;
+  padding-left: var(--space-3);
+  padding-right: var(--space-4);
+  text-align: right;
+  color: var(--steel);
+}
 .table a {
   color: var(--off-white);
   text-decoration: none;
