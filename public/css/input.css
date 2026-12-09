@@ -1878,6 +1878,21 @@ a.stat:hover {
   flex: 1 1 20rem;
   max-width: 32rem;
 }
+.search-results {
+  transition: opacity 120ms ease;
+}
+.search-results[aria-busy='true'] {
+  opacity: 0.55;
+}
+.search-results mark {
+  background: color-mix(in srgb, var(--volt, #e0ff00) 32%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .search-results { transition: none; }
+}
 .segmented {
   display: flex;
   flex-wrap: wrap;
@@ -2233,8 +2248,10 @@ a.stat:hover {
   grid-column: 1 / -1;
   grid-row: 2;
   justify-self: center;
-  width: min(100%, 15rem);
-  padding: 0.75rem;
+  /* As big as the card allows: bigger squares scan from farther away and through a webcam. */
+  width: min(100%, 19rem);
+  padding: 0.5rem;
+  background: #fff;
 }
 .member-card--live .member-card__who {
   grid-column: 1 / -1;

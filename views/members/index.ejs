@@ -6,19 +6,21 @@
 <div class="page-head">
   <div>
     <h1>Members</h1>
-    <p><%= result.total %> <%= result.total === 1 ? 'member' : 'members' %><%= result.q ? ' matching “' + result.q + '”' : '' %>.</p>
+    <p data-search-count aria-live="polite"><%= result.total %> <%= result.total === 1 ? 'member' : 'members' %><%= result.q ? ' matching “' + result.q + '”' : '' %>.</p>
   </div>
   <div class="page-head__actions"><a class="btn btn--volt" href="/members/new">Register walk-in</a></div>
 </div>
 
-<form class="toolbar" method="get" action="/members" role="search">
+<form class="toolbar" method="get" action="/members" role="search" data-member-search>
   <div class="field">
     <label for="q">Search</label>
-    <input id="q" type="search" name="q" value="<%= result.q %>" placeholder="Name, member ID, email or phone" autocomplete="off">
+    <input id="q" type="search" name="q" value="<%= result.q %>" maxlength="80" placeholder="Name, member ID (41), email or phone (0917…)" autocomplete="off" spellcheck="false" aria-describedby="q-hint">
+    <p class="field__hint" id="q-hint" data-search-hint>Results update as you type. Press / to search, Esc to clear.</p>
   </div>
   <% if (result.status !== 'all') { %><input type="hidden" name="status" value="<%= result.status %>"><% } %>
   <button class="btn btn--ghost" type="submit">Search</button>
 </form>
+<div class="search-results" data-search-results>
 <nav class="segmented" aria-label="Filter by membership status">
   <% result.filters.forEach(function (f) { %>
   <a href="<%= qs({ status: f, page: '1' }) %>" aria-current="<%= result.status === f ? 'true' : 'false' %>"><%= labels[f] %></a>
@@ -27,7 +29,11 @@
 
 <% if (result.rows.length === 0) { %>
   <%- include('../partials/empty-art', { art: 'dumbbells' }) %>
-  <p class="empty">No members match. Check the spelling, try the member ID, or <a class="text-link" href="/members/new">register them as a walk-in</a>.</p>
+  <% if (result.q) { %>
+  <p class="empty">No members match “<%= result.q %>”<%= result.status !== 'all' ? ' in ' + labels[result.status] : '' %>. Try fewer words, part of the phone number (like 4567) or the member ID number (like 41)<% if (result.status !== 'all') { %>, or <a class="text-link" href="<%= qs({ status: 'all', page: '1' }) %>">search all members</a><% } %>. New here? <a class="text-link" href="/members/new">Register them as a walk-in</a>.</p>
+  <% } else { %>
+  <p class="empty">No members in <%= labels[result.status] %>. <a class="text-link" href="/members">Show all members</a> or <a class="text-link" href="/members/new">register a walk-in</a>.</p>
+  <% } %>
 <% } else { %>
 <div class="table-wrap">
   <table class="table">
@@ -36,11 +42,11 @@
     <tbody>
       <% result.rows.forEach(function (m) { %>
       <tr>
-        <td><a href="/members/<%= m.id %>"><%= m.fullName %></a></td>
-        <td class="code"><%= m.memberCode %></td>
+        <td><a href="/members/<%= m.id %>" data-hl><%= m.fullName %></a></td>
+        <td class="code" data-hl><%= m.memberCode %></td>
         <td><%- include('../partials/status-pill', { state: m.membershipState, accountStatus: m.accountStatus, expiringSoon: m.membershipState === 'active' && m.accessUntil && (new Date(m.accessUntil) - Date.now()) <= 7 * 864e5 }) %></td>
         <td class="num"><%= m.membershipState === 'none' ? '—' : fmt.dateTime(m.accessUntil) %></td>
-        <td class="muted"><%= m.phone ? fmt.phone(m.phone) : (m.email || '—') %></td>
+        <td class="muted" data-hl><%= m.phone ? fmt.phone(m.phone) : (m.email || '—') %></td>
       </tr>
       <% }) %>
     </tbody>
@@ -54,4 +60,5 @@
   </span>
 </nav>
 <% } %>
+</div>
 <%- include('../partials/app-end') %>

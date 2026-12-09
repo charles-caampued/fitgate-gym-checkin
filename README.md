@@ -2,7 +2,7 @@
 
 A web system for a local gym: members register and pay (cash or GCash), check in with a QR card or member ID, and the system refuses expired members and shows the owner peak hours and revenue.
 
-**Live URL:** PENDING (not deployed yet; add the Render URL here and in the repository's About box after deployment)
+**Live URL:** https://fitgate-oiwv.onrender.com
 
 ELEC3 Node.js Case Study · Case **CS-19** · Pangasinan State University · SY 2026–2027 · Version 1.4.0
 
@@ -14,7 +14,7 @@ ELEC3 Node.js Case Study · Case **CS-19** · Pangasinan State University · SY 
 |---|---|
 | Name | FitGate: Gym Membership and Check-in System |
 | One line | Memberships, payments, QR check-in, expiry alerts and peak-hour attendance for a local gym |
-| Live URL | PENDING |
+| Live URL | https://fitgate-oiwv.onrender.com |
 | Architecture page | `/architecture` on the live site · [`docs/architecture.html`](docs/architecture.html) in this repository |
 
 ## 2. Problem, objectives and users
@@ -47,7 +47,7 @@ ELEC3 Node.js Case Study · Case **CS-19** · Pangasinan State University · SY 
 | QR member card (QR image from goQR, local fallback); member can replace the code | `/member/card` | [desktop](docs/screenshots/member-card-desktop.png) · [phone](docs/screenshots/member-card-phone.png) |
 | Front-desk check-in by camera QR scan or typed member ID; expired members refused with the reason | `/staff/check-in` | [checked in](docs/screenshots/desk-checkin-ok-desktop.png) · [expired](docs/screenshots/desk-checkin-expired-desktop.png) · [phone](docs/screenshots/desk-checkin-ok-phone.png) |
 | Front-desk dashboard: inside now, ending soon, expired, stale visits | `/staff` | [desktop](docs/screenshots/desk-dashboard-desktop.png) |
-| Member directory with search, filters and paging; edit and delete member records | `/members`, `/members/:id` | [directory](docs/screenshots/members-directory-desktop.png) |
+| Member directory with live search (name, member ID, email or phone in any format; words in any order; accents ignored; best match first), filters and paging; edit and delete member records | `/members`, `/members/:id` | [directory](docs/screenshots/members-directory-desktop.png) |
 | Payments: cash with printable receipt; GCash via Xendit (test mode) confirmed only by the verified webhook | `/members/:id`, `/payments/...` | [receipt](docs/screenshots/payment-receipt-desktop.png) · [owner list](docs/screenshots/owner-payments-desktop.png) |
 | Owner analytics: peak-hour chart (Manila hours), visits vs members, revenue by day and method | `/admin/analytics` | [desktop](docs/screenshots/owner-analytics-desktop.png) |
 | Reports: CSV exports and a peak-hour chart image from QuickChart | `/admin/reports` | — |

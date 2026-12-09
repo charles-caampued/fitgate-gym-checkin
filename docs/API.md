@@ -39,7 +39,7 @@ Validation errors list every field: `{"error":{"code":"validation_failed","messa
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
-| GET | `/api/members?q=&status=&page=` | staff, owner | `status`: `all, active, expiring, expired, scheduled, none`; 20 per page; `meta: { page, pageSize, total, pages }` |
+| GET | `/api/members?q=&status=&page=` | staff, owner | `q`: every word must match the name, email, member ID or phone, in any order; accents and case ignored; member ID as `41`, `fg41` or `FG-000041`; phone in any format or any part (`0917 123 4567`, `+63 917…`, `4567`); best matches first (exact ID or phone, then names starting with `q`). `status`: `all, active, expiring, expired, scheduled, none`; 20 per page; `meta: { page, pageSize, total, pages }` |
 | POST | `/api/members` | staff, owner | Walk-in `{ full_name, phone?, email?, emergency_contact_name?, emergency_contact_phone? }` → `201` + `Location` |
 | GET | `/api/members/me/card` | member | `{ data: { memberCode, membership, qr: { src: "data:image/png;base64,…", source: "goqr" \| "local" } } }`. QR image from goQR, drawn locally if goQR is unreachable. |
 | GET | `/api/members/:id` | self, staff, owner | `{ data: { member, membership, periods } }`. Another member's id → `404`. Never contains password hashes or QR tokens. |

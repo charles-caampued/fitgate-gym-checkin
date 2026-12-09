@@ -7,7 +7,7 @@
 </div>
 <div class="dash-grid">
   <section aria-label="Your member card">
-    <figure class="member-card member-card--live" data-tilt><span class="member-card__glare" aria-hidden="true"></span>
+    <figure class="member-card member-card--live">
       <span class="member-card__brand"><%= brand.name %></span>
       <span class="member-card__sample"><%- include('../partials/status-pill', { state: status.state, expiringSoon: status.expiringSoon }) %></span>
       <div class="member-card__qr member-card__qr--live"><img src="<%= qr.src %>" alt="QR code for checking in" width="320" height="320"></div>

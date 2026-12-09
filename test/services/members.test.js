@@ -55,6 +55,54 @@ describe('members, staff and plans', () => {
     assert.equal(memberService.directory({ status: 'bogus' }).status, 'all');
   });
 
+  test('search: words in any order, any part of a phone, member ID however typed, accents ignored', () => {
+    const andrea = memberService.createWalkIn({ full_name: 'Andrea Reyes', phone: '09171234567', email: 'andrea@x.test' }, staff).id;
+    const pena = memberService.createWalkIn({ full_name: 'José Peña', phone: '0918 765 4321' }, staff).id;
+    const juan = memberService.createWalkIn({ full_name: 'Juan Dela Cruz' }, staff).id;
+    const ids = (q) => memberService.directory({ q }).rows.map((r) => r.id);
+    const code = (id) => `FG-${String(id).padStart(6, '0')}`;
+
+    // words, any order, any case
+    for (const q of ['andrea reyes', 'REYES andrea', 'rey and', 'andrea 4567', 'dela cruz', 'cruz juan']) {
+      assert.equal(ids(q).length, 1, q);
+    }
+    assert.deepEqual(ids('andrea reyes'), [andrea]);
+    assert.deepEqual(ids('cruz juan'), [juan]);
+    assert.deepEqual(ids('andrea cruz'), []); // every word must match the same member
+
+    // accents ignored both ways
+    assert.deepEqual(ids('pena'), [pena]);
+    assert.deepEqual(ids('jose peña'), [pena]);
+
+    // phone: whole number in any format, or any piece of it
+    for (const q of ['0917 123 4567', '09171234567', '0917-123-4567', '+63 917 123 4567', '(0917) 123 4567',
+      '+639171234567', '0917', '0917 12', '123 45', '4567', '09171']) {
+      assert.ok(ids(q).includes(andrea), q);
+      assert.ok(!ids(q).includes(pena), q);
+    }
+    assert.deepEqual(ids('0918 765 4321'), [pena]);
+    assert.deepEqual(ids('0917 999 0000'), []);
+
+    // member ID: full, without dash, without zeros, lowercase, just the number
+    const n = String(andrea);
+    for (const q of [code(andrea), code(andrea).toLowerCase(), `FG${n}`, `fg-${n}`, n]) {
+      assert.equal(ids(q)[0], andrea, q); // exact ID is always the first result
+    }
+
+    // email, but never the hidden placeholder that walk-ins without email get
+    assert.deepEqual(ids('andrea@x'), [andrea]);
+    assert.deepEqual(ids('no-login'), []);
+    assert.deepEqual(ids('walkin'), []);
+  });
+
+  test('search ranks the best matches first', () => {
+    const later = memberService.createWalkIn({ full_name: 'Zed Reyes' }, staff).id; // word starts with "reyes"
+    const starts = memberService.createWalkIn({ full_name: 'Reyesa Bautista' }, staff).id; // name starts with it
+    const exact = memberService.createWalkIn({ full_name: 'Reyes' }, staff).id; // exact name
+    const inside = memberService.createWalkIn({ full_name: 'Ana Moreyes' }, staff).id; // only inside a word
+    assert.deepEqual(memberService.directory({ q: 'reyes' }).rows.map((r) => r.id), [exact, starts, later, inside]);
+  });
+
   test('only the owner can change member account status; history is kept', async () => {
     const { id } = memberService.createWalkIn({ full_name: 'Status Test' }, staff);
     await expectHttpError(() => memberService.setAccountStatus(id, 'suspended', staff), 403);
