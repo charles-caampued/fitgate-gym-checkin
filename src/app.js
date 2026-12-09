@@ -38,6 +38,13 @@ function createApp({ authRateLimit = config.authRateLimit } = {}) {
       maxAge: config.isProduction ? '7d' : 0,
       setHeaders(res, filePath) {
         if (filePath.endsWith('input.css')) res.setHeader('Cache-Control', 'no-store');
+        // Our own scripts import each other by plain file name ('./member-search.js'), so only
+        // app.js gets the ?v=<commit> cache-buster. Make the browser re-check every script on each
+        // visit (a 304 when unchanged), so a deploy reaches everyone at once instead of after the
+        // 7-day cache. Images, videos, fonts and vendor files keep the long cache.
+        else if (filePath.endsWith('.js') && !filePath.includes(`${path.sep}vendor${path.sep}`)) {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
       },
     }),
   );

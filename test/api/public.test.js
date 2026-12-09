@@ -92,6 +92,14 @@ describe('public pages and read-only API', () => {
     assert.doesNotMatch(res.text, /\sstyle="/); // no inline style attributes
   });
 
+  test('our scripts are re-checked on every visit, so a deploy reaches browsers at once', async () => {
+    for (const file of ['/js/app.js', '/js/member-search.js', '/js/scanner.js']) {
+      const res = await request(app).get(file);
+      assert.equal(res.status, 200, file);
+      assert.equal(res.headers['cache-control'], 'no-cache', file);
+    }
+  });
+
   test('GET /api/plans returns integer centavos, PHP, and the demo flag', async () => {
     const res = await request(app).get('/api/plans');
     assert.equal(res.status, 200);
