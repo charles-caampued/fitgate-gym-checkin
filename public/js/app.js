@@ -3,10 +3,12 @@
  */
 import { initSceneMedia } from './scenes.js';
 import { initAppMotion } from './app-motion.js';
+import { initMemberSearch } from './member-search.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 initSceneMedia({ reduced: reducedMotion });
 initAppMotion({ reduced: reducedMotion });
+initMemberSearch();
 
 // Focus the first invalid field after a failed form submit.
 const invalid = document.querySelector('[aria-invalid="true"]');

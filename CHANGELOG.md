@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased] — Easier QR scanning and better member search (2026-12-08)
+
+### Changed
+- Member card QR is bigger (up to 19rem) and less dense: error correction L gives 25×25 squares instead of 29×29 for the same token, with the standard 4-square quiet zone. The 3D tilt and highlight are off on the live card so nothing moves or shines over the code.
+- Check-in scanner reads QR codes only, uses the browser's built-in BarcodeDetector where available, asks the camera for a sharper picture (up to 1280×720) with continuous focus, scans 15 times a second, and uses a scan square that is 70% of the video instead of a fixed 240px. If a webcam refuses those settings it falls back to its defaults.
+- After a scan, the member's ID is filled into the Member ID box, so its Check in / Check out buttons work on that person without typing.
+
+### Improved: member search
+- Every word must match the name, email, member ID or phone, in any order: `andrea reyes`, `reyes andrea`, `andrea 4567`.
+- Accents and case are ignored (`pena` finds Peña), using the same fold() in JavaScript and in SQLite.
+- Member ID however it is typed: `41`, `fg41`, `FG-41`, `FG-000041`.
+- Phone in any format or any part of it: `0917 123 4567`, `0917-123-4567`, `+63 917 …`, `0917`, `4567`. Phones are stored as +639…, so the old search found nothing unless you typed the digits after the 0.
+- Best matches first: exact member ID or phone, then exact name, then names that start with the text.
+- The hidden placeholder email of walk-ins without email no longer matches searches.
+- The Members page updates while you type, highlights the matching text, keeps the search in the URL, and has keys: `/` to search, Esc to clear, Enter to open the only match. Without JavaScript the form works as before.
+- New `src/utils/searchQuery.js` with unit tests; more search tests in `test/services/members.test.js`.
+
 ## [1.4.0] — Moving scenes inside the app, more equipment (2026-12-03)
 
 ### Added

@@ -1,4 +1,5 @@
 import { getDb } from '../db/connection.js';
+import { fold, memberCodeFrom, parseSearch } from '../utils/searchQuery.js';
 
 /**
  * Membership state is computed in SQL from membership_periods at query time:
@@ -60,17 +61,58 @@ function findUnclaimedByEmail(email) {
   );
 }
 
+const escapeLike = (text) => text.replace(/[%_\\]/g, (c) => `\\${c}`);
+
+/**
+ * fold() inside SQL: SQLite's LIKE ignores case only for A–Z and never ignores accents, so we
+ * register the same JavaScript fold() used for the search text (once per connection).
+ */
+const withFold = new WeakSet();
+function db() {
+  const conn = getDb();
+  if (!withFold.has(conn)) {
+    conn.function('fold', { deterministic: true }, (v) => fold(v));
+    withFold.add(conn);
+  }
+  return conn;
+}
+
+// Searchable forms of each column. Walk-ins without email have a hidden placeholder address,
+// which must never match ("walk" should not find every walk-in). Phones are compared in the
+// 09XXXXXXXXX form people see, not the stored +639XXXXXXXXX.
+const NAME = 'fold(full_name)';
+const EMAIL = "CASE WHEN email LIKE '%@no-login.invalid' THEN '' ELSE fold(email) END";
+const CODE = 'lower(member_code)';
+const PHONE = "CASE WHEN phone LIKE '+63%' THEN '0' || substr(phone, 4) ELSE IFNULL(phone, '') END";
+
 /**
  * Directory search with filters and pagination.
- * q matches name, email, member code or phone. status = active|expiring|expired|none|scheduled|all
+ * Every word must match the name, email, member ID or phone (any order, any part).
+ * Best matches first: exact member ID or phone, then exact name, then names that start with
+ * the text, then names with a word that starts with it, then the rest, each by name.
+ * status = active|expiring|expired|none|scheduled|all
  */
 function search({ q = '', status = 'all', page = 1, pageSize = 20, now = new Date().toISOString(), soonUntil }) {
   const where = [];
   const params = { now };
-  if (q) {
-    params.q = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-    where.push(`(full_name LIKE @q ESCAPE '\\' OR email LIKE @q ESCAPE '\\' OR member_code LIKE @q ESCAPE '\\'
-                 OR IFNULL(phone, '') LIKE @q ESCAPE '\\')`);
+  let rankParams = null;
+  const parsed = parseSearch(q);
+  if (parsed) {
+    parsed.words.forEach((word, i) => {
+      params[`w${i}`] = `%${escapeLike(word)}%`;
+      const code = memberCodeFrom(word);
+      if (code) params[`c${i}`] = code;
+      where.push(`(${NAME} LIKE @w${i} ESCAPE '\\' OR ${EMAIL} LIKE @w${i} ESCAPE '\\'
+                   OR ${CODE} LIKE @w${i} ESCAPE '\\' OR ${PHONE} LIKE @w${i} ESCAPE '\\'
+                   ${code ? `OR member_code = @c${i}` : ''})`);
+    });
+    rankParams = {
+      exactCode: parsed.exactCode,
+      exactPhone: parsed.phone,
+      phrase: parsed.phrase,
+      phraseStart: `${escapeLike(parsed.phrase)}%`,
+      wordStart: `% ${escapeLike(parsed.words[0])}%`,
+    };
   }
   if (status === 'expiring') {
     params.soonUntil = soonUntil || now;
@@ -80,10 +122,16 @@ function search({ q = '', status = 'all', page = 1, pageSize = 20, now = new Dat
     where.push('membership_state = @status');
   }
   const filtered = `SELECT * FROM (${BASE_SELECT}) ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`;
-  const total = getDb().prepare(`SELECT COUNT(*) AS n FROM (${filtered})`).get(params).n;
-  const rows = getDb()
-    .prepare(`${filtered} ORDER BY full_name COLLATE NOCASE, id LIMIT @limit OFFSET @offset`)
-    .all({ ...params, limit: pageSize, offset: (page - 1) * pageSize });
+  const rank = `CASE
+      WHEN member_code = @exactCode OR ${PHONE} = @exactPhone THEN 0
+      WHEN ${NAME} = @phrase THEN 1
+      WHEN ${NAME} LIKE @phraseStart ESCAPE '\\' THEN 2
+      WHEN (' ' || ${NAME}) LIKE @wordStart ESCAPE '\\' THEN 3
+      ELSE 4 END`;
+  const total = db().prepare(`SELECT COUNT(*) AS n FROM (${filtered})`).get(params).n;
+  const rows = db()
+    .prepare(`${filtered} ORDER BY ${rankParams ? `${rank}, ` : ''}full_name COLLATE NOCASE, id LIMIT @limit OFFSET @offset`)
+    .all({ ...params, ...rankParams, limit: pageSize, offset: (page - 1) * pageSize });
   return { rows, total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
