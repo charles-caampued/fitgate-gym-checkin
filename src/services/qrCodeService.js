@@ -7,9 +7,10 @@
  * - We ask for a PNG and embed it as a data: URI, so no third-party markup ever reaches our pages.
  * - Timeout (AbortSignal.timeout), status and content-type checks; on any failure the local
  *   `qrcode` package draws the same code, so a goQR outage never breaks the member card.
- * - Easy to scan: error correction L keeps the code at 25x25 modules for our 32-character token
- *   (M would need 29x29), so each square is bigger on a phone screen; the quiet zone is the
- *   4 modules the QR standard asks for. A phone screen is clean, so L's lower redundancy is fine.
+ * - Easy to scan: error correction M (about 15% of the code can be damaged and still read), which
+ *   copes with glare and blur when a phone screen is held up to a webcam. L was tried in PR #5 and
+ *   failed with a laptop webcam at the defense, so M stays. The quiet zone is the 4 modules the
+ *   QR standard asks for.
  * - Cache: a token's image never changes (rotating the QR creates a new token), so successful
  *   goQR images are kept in memory to stay well inside the free service's fair use.
  */
@@ -32,7 +33,7 @@ async function fetchFromGoQr(text) {
     data: text,
     size: '320x320',
     format: 'png',
-    ecc: 'L',
+    ecc: 'M',
     qzone: '4',
     color: '9-9-9',
     bgcolor: '255-255-255',
@@ -58,7 +59,7 @@ async function fetchFromGoQr(text) {
 
 /** Draw the code locally with the qrcode package (no network). */
 function drawLocally(text) {
-  return QRCode.toDataURL(text, { errorCorrectionLevel: 'L', margin: 4, width: 320, color: { dark: '#090909', light: '#ffffff' } });
+  return QRCode.toDataURL(text, { errorCorrectionLevel: 'M', margin: 4, width: 320, color: { dark: '#090909', light: '#ffffff' } });
 }
 
 /**
