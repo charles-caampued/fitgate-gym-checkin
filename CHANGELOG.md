@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased] — Installable app (PWA)
+
+### Added
+- FitGate can be installed as an app (Progressive Web App): `public/manifest.webmanifest` (name, theme colours, start page `/login?source=app`, shortcuts to Member card and Check in), icons (192, 512, maskable 512, Apple touch 180) made from the FitGate barbell mark, and the iPhone home-screen meta tags in `views/partials/head.ejs`.
+- Service worker `public/sw.js`, registered by `public/js/pwa.js` from `app.js` and `site.js`: pages are always fetched from the network first; only when the network fails is the stored `public/offline.html` shown. Nothing else is cached, so live data and deploys are never stale.
+- Tests in `test/api/public.test.js` for the manifest, icons, manifest links, `sw.js` and the offline page. The manifest is served as `application/manifest+json` with `no-cache`.
+
+### Fixed (PR #10)
+- QR scanning with a laptop webcam: the member-card QR is back to error correction M (L failed at the defense) and the scanner is back to the settings that worked (`fps: 10`, a 240-px box, no experimental decoder). The Member ID box is still filled in after a scan.
+
 ## [Unreleased] — Easier QR scanning and better member search (2026-12-08)
 
 ### Changed

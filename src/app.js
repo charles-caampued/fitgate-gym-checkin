@@ -37,6 +37,11 @@ function createApp({ authRateLimit = config.authRateLimit } = {}) {
       index: false,
       maxAge: config.isProduction ? '7d' : 0,
       setHeaders(res, filePath) {
+        if (filePath.endsWith('.webmanifest')) {
+          // PWA manifest: the type browsers expect, and re-checked so app details update at once.
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+        }
         if (filePath.endsWith('input.css')) res.setHeader('Cache-Control', 'no-store');
         // Our own scripts import each other by plain file name ('./member-search.js'), so only
         // app.js gets the ?v=<commit> cache-buster. Make the browser re-check every script on each

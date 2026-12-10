@@ -100,6 +100,40 @@ describe('public pages and read-only API', () => {
     }
   });
 
+  test('PWA: the manifest makes FitGate installable, with icons that exist', async () => {
+    const res = await request(app).get('/manifest.webmanifest');
+    assert.equal(res.status, 200);
+    assert.match(res.headers['content-type'], /application\/manifest\+json/);
+    const m = JSON.parse(res.text);
+    assertFields(m, { short_name: 'FitGate', display: 'standalone', scope: '/', start_url: '/login?source=app' });
+    const sizes = m.icons.map((i) => i.sizes);
+    assert.ok(sizes.includes('192x192') && sizes.includes('512x512'), 'needs 192 and 512 icons');
+    assert.ok(m.icons.some((i) => i.purpose === 'maskable'), 'needs a maskable icon for Android');
+    for (const icon of [...m.icons, { src: '/images/icons/apple-touch-icon.png' }]) {
+      const img = await request(app).get(icon.src);
+      assert.equal(img.status, 200, icon.src);
+      assert.match(img.headers['content-type'], /image\/png/, icon.src);
+    }
+  });
+
+  test('PWA: every page links the manifest; the service worker and offline page are served', async () => {
+    for (const page of ['/', '/login', '/register']) {
+      const res = await request(app).get(page);
+      assert.ok(res.text.includes('<link rel="manifest" href="/manifest.webmanifest">'), page);
+      assert.ok(res.text.includes('apple-touch-icon'), page);
+    }
+    const sw = await request(app).get('/sw.js');
+    assert.equal(sw.status, 200);
+    assert.equal(sw.headers['cache-control'], 'no-cache'); // a new service worker reaches browsers at once
+    assert.ok(sw.text.includes("addEventListener('fetch'"));
+    assert.ok(sw.text.includes("request.mode === 'navigate'")); // pages go network-first, never served stale
+    const offline = await request(app).get('/offline.html');
+    assert.equal(offline.status, 200);
+    assert.ok(offline.text.includes("You're offline"));
+    const css = await request(app).get('/css/offline.css');
+    assert.equal(css.status, 200);
+  });
+
   test('GET /api/plans returns integer centavos, PHP, and the demo flag', async () => {
     const res = await request(app).get('/api/plans');
     assert.equal(res.status, 200);

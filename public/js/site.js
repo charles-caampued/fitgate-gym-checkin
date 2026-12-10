@@ -5,6 +5,7 @@
 import { initHero } from './hero.js';
 import { prefersReducedMotion } from './motion.js';
 import { initSceneMedia } from './scenes.js';
+import { registerServiceWorker } from './pwa.js';
 
 const reduced = prefersReducedMotion();
 
@@ -116,3 +117,4 @@ initCrowd();
 initScrollReveals();
 initHero(document.querySelector('[data-hero]'));
 initSceneMedia({ reduced });
+registerServiceWorker();
