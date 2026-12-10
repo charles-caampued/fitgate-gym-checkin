@@ -8,6 +8,13 @@
   <meta name="theme-color" content="#090909">
   <% if (typeof metaRefresh !== 'undefined' && metaRefresh) { %><meta http-equiv="refresh" content="<%= metaRefresh %>"><% } %>
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+  <%# Installable app (PWA): manifest, icons and the iPhone home-screen settings. %>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FitGate">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <% if (vendor.fonts) { %><link rel="preload" href="/vendor/fonts/archivo-latin-wght.woff2" as="font" type="font/woff2" crossorigin><% } %>
   <% if (vendor.css) { %>
   <link rel="stylesheet" href="/css/app.css?v=<%= assetVersion %>">

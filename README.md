@@ -52,9 +52,20 @@ ELEC3 Node.js Case Study · Case **CS-19** · Pangasinan State University · SY 
 | Owner analytics: peak-hour chart (Manila hours), visits vs members, revenue by day and method | `/admin/analytics` | [desktop](docs/screenshots/owner-analytics-desktop.png) |
 | Reports: CSV exports and a peak-hour chart image from QuickChart | `/admin/reports` | — |
 | Expiry alerts (7 days, today, ended), audit log, gym settings, staff accounts | various | — |
+| Installable app (PWA): add FitGate to a phone's home screen or install it on a laptop; opens in its own window at the right dashboard; a friendly offline page instead of the browser error | any page (browser menu → *Install app* / *Add to Home screen*) | [offline page](docs/screenshots/pwa-offline.png) |
 | Rendered 3D: login and join scenes, check-in plate animation, 3D tilting member card, renders on empty states; inside the app a still 3D render behind every section heading, count-up figures, a live capacity meter and a load sequence per page | `/login`, `/register`, `/`, `/admin`, `/members`, `/admin/payments`, desk, member card | [login](docs/screenshots/login-desktop.png) · [join](docs/screenshots/join-desktop.png) · [overview](docs/screenshots/app-overview-desktop.png) |
 
 The screenshots were captured in the authoring environment from the real templates with sample data. Retake them from the live site after deployment, and add the PalengkePay-style payment proof (see section 8).
+
+### Installable app (PWA)
+
+FitGate is a Progressive Web App, so it can be installed like an app from the live site (HTTPS):
+
+- **Android (Chrome):** menu ⋮ → *Install app* (or *Add to Home screen*). **iPhone (Safari):** Share → *Add to Home Screen*. **Laptop (Chrome/Edge):** the install icon at the right of the address bar.
+- It opens in its own window without the browser bar, at `/login?source=app`, which sends a signed-in member, staff or owner straight to their dashboard. Long-pressing the icon offers shortcuts to *Member card* and *Check in*.
+- Files: [`public/manifest.webmanifest`](public/manifest.webmanifest) (name, colours, icons, start page, shortcuts), [`public/sw.js`](public/sw.js) (service worker), [`public/offline.html`](public/offline.html), icons in `public/images/icons/`, registration in [`public/js/pwa.js`](public/js/pwa.js) (imported by `app.js` and `site.js`), manifest links in `views/partials/head.ejs`.
+- **No stale data by design:** the service worker sends every page to the network first and only shows the stored offline page when the network fails. Memberships, check-ins, payments and the API are never served from a cache, and scripts keep the server's `no-cache` rule, so a deploy still reaches everyone at once.
+- Tests: `test/api/public.test.js` checks the manifest (type, fields, 192/512 and maskable icons), the manifest link on every page, `sw.js` (no-cache, network-first) and the offline page. Chrome's installability check reported no errors.
 
 ## 4. Tech stack
 

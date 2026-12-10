@@ -1,0 +1,28 @@
+/* Offline page (served by the service worker without the network): small and self-contained. */
+* { box-sizing: border-box; }
+html { color-scheme: dark; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #090909;
+  color: #f5f5f0;
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: 24px;
+}
+.offline { max-width: 28rem; text-align: center; }
+.offline__mark { border-radius: 16px; }
+h1 { font-size: 1.9rem; line-height: 1.1; margin: 20px 0 12px; letter-spacing: -0.01em; }
+p { margin: 0 0 12px; color: #c9cbc3; }
+.offline__btn {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 12px 26px;
+  border-radius: 999px;
+  background: #dfff00;
+  color: #090909;
+  font-weight: 700;
+  text-decoration: none;
+}
+.offline__btn:focus-visible { outline: 3px solid #f5f5f0; outline-offset: 3px; }

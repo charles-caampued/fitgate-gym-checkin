@@ -4,6 +4,7 @@
 import { initSceneMedia } from './scenes.js';
 import { initAppMotion } from './app-motion.js';
 import { initMemberSearch } from './member-search.js';
+import { registerServiceWorker } from './pwa.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 initSceneMedia({ reduced: reducedMotion });
@@ -80,3 +81,4 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (document.querySelector('[data-scanner]')) (await import('./scanner.js')).initScanner();
   if (document.getElementById('chart-data')) (await import('./charts.js')).initCharts();
 });
+registerServiceWorker();
