@@ -6,34 +6,6 @@
  */
 const REPEAT_MS = 4000; // ignore the same code held in front of the camera
 
-// Scanning, tuned for a phone screen held up to a laptop webcam or a phone camera:
-// - QR only, and the browser's own BarcodeDetector where it exists (Chrome, Android): faster and
-//   more forgiving of blur and glare than the JavaScript decoder.
-// - A sharper picture (up to 1280x720) with continuous focus where the camera supports it.
-// - A scan square that grows with the video (70% of its short side) instead of a fixed 240px,
-//   so the code does not have to be lined up exactly.
-const SCANNER_OPTIONS = {
-  verbose: false,
-  formatsToSupport: window.Html5QrcodeSupportedFormats ? [window.Html5QrcodeSupportedFormats.QR_CODE] : undefined,
-  experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-};
-
-function scanConfig() {
-  return {
-    fps: 15,
-    qrbox: (w, h) => {
-      const side = Math.max(160, Math.floor(Math.min(w, h) * 0.7));
-      return { width: side, height: side };
-    },
-    videoConstraints: {
-      facingMode: 'environment',
-      width: { ideal: 1280 },
-      height: { ideal: 720 },
-      advanced: [{ focusMode: 'continuous' }],
-    },
-  };
-}
-
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -145,14 +117,9 @@ export function initScanner() {
 
   startBtn.addEventListener('click', async () => {
     try {
-      scanner = scanner || new window.Html5Qrcode('qr-reader', SCANNER_OPTIONS);
-      try {
-        await scanner.start({ facingMode: 'environment' }, scanConfig(), onScan, () => {});
-      } catch (_) {
-        // Some webcams refuse the sharper settings; fall back to the camera's defaults.
-        const { videoConstraints, ...basic } = scanConfig();
-        await scanner.start({ facingMode: 'environment' }, basic, onScan, () => {});
-      }
+      // The settings that read phone-screen QR codes reliably on a laptop webcam (Dec 8 demo).
+      scanner = scanner || new window.Html5Qrcode('qr-reader');
+      await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 240 } }, onScan, () => {});
       startBtn.hidden = true;
       stopBtn.hidden = false;
       hint.textContent = 'Hold the QR inside the square, about 15–25 cm away. Phone brightness up helps.';
