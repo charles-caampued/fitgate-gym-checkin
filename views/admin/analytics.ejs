@@ -64,6 +64,20 @@
   </section>
 </div>
 
+<section class="panel" aria-labelledby="consist-title">
+  <div class="panel__head">
+    <h2 id="consist-title">Membership consistency</h2>
+    <span class="muted"><%= r.consistency.totals.members %> members with a paid membership in this range<%= r.consistency.totals.percent === null ? '' : ' · overall ' + r.consistency.totals.percent + '% of paid days attended' %></span>
+  </div>
+  <p class="field__hint">For each member, the paid days in this range (up to today) and how many of those days they checked in. Regular: 70% or more. Irregular: 30 to 69%. Rare: under 30%. Never came: paid, but no check-in. Least consistent first.</p>
+  <% if (r.consistency.members.length === 0) { %><p class="empty">No paid memberships overlap this range.</p><% } else { %>
+  <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Member</th><th scope="col">Paid days</th><th scope="col">Days attended</th><th scope="col">Consistency</th><th scope="col">Band</th></tr></thead><tbody>
+  <% r.consistency.members.slice(0, 25).forEach(function (m) { %><tr><td><a href="/members/<%= m.memberId %>"><%= m.name %></a> <span class="code"><%= m.code %></span></td><td class="num"><%= m.coveredDays %></td><td class="num"><%= m.attendedDays %></td><td class="num"><%= m.percent %>%</td><td><%= m.band %></td></tr><% }) %>
+  </tbody></table></div>
+  <% if (r.consistency.members.length > 25) { %><p class="field__hint">Showing the 25 least consistent of <%= r.consistency.members.length %> members.</p><% } %>
+  <% } %>
+</section>
+
 <section class="panel" aria-labelledby="rev-title">
   <div class="panel__head">
     <h2 id="rev-title">Revenue by day</h2>

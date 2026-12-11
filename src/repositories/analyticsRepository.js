@@ -80,6 +80,28 @@ function paymentTotals(fromIso, toIso) {
     .get({ f: fromIso, t: toIso });
 }
 
+/** Active membership periods that overlap the range, for members only. */
+function membershipPeriodsInRange(fromIso, toIso) {
+  return getDb()
+    .prepare(
+      `SELECT mp.member_user_id AS memberId, u.full_name AS memberName, m.member_code AS memberCode,
+              mp.starts_at AS startsAt, mp.ends_at AS endsAt
+       FROM membership_periods mp JOIN users u ON u.id = mp.member_user_id JOIN member_profiles m ON m.user_id = u.id
+       WHERE u.role = 'member' AND mp.status = 'active' AND mp.starts_at < ? AND mp.ends_at > ?`,
+    )
+    .all(toIso, fromIso);
+}
+
+/** Distinct Manila check-in days per member in the range. */
+function visitDaysInRange(fromIso, toIso) {
+  return getDb()
+    .prepare(
+      `SELECT DISTINCT member_user_id AS memberId, date(checked_in_at, ${MNL}) AS day
+       FROM attendance_visits WHERE checked_in_at >= ? AND checked_in_at < ?`,
+    )
+    .all(fromIso, toIso);
+}
+
 /* ---- exports ---- */
 
 function exportMembers(nowIso) {
@@ -117,4 +139,4 @@ function exportPayments(fromIso, toIso) {
     .all(fromIso, toIso);
 }
 
-export { checkInsByHour, checkInsByDay, attendanceTotals, frequentVisitors, revenueByDay, paymentTotals, exportMembers, exportAttendance, exportPayments };
+export { checkInsByHour, checkInsByDay, attendanceTotals, frequentVisitors, membershipPeriodsInRange, visitDaysInRange, revenueByDay, paymentTotals, exportMembers, exportAttendance, exportPayments };

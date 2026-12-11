@@ -1,6 +1,7 @@
 import * as analyticsRepository from '../repositories/analyticsRepository.js';
 import { manilaParts, manilaToUtc } from '../utils/time.js';
 import { formatPeso } from '../utils/money.js';
+import { consistencyByMember } from '../utils/consistency.js';
 
 const RANGES = { '7d': 7, '30d': 30, '90d': 90 };
 
@@ -55,8 +56,16 @@ function report(query, now = new Date()) {
   const minNonZero = withVisits.length ? Math.min(...withVisits.map((h) => h.visits)) : 0;
   const quiet = withVisits.filter((h) => h.visits === minNonZero);
   const pay = analyticsRepository.paymentTotals(range.fromIso, range.toIso);
+  const todayDate = new Date(now.getTime() + 8 * 3600e3).toISOString().slice(0, 10);
   return {
     range,
+    consistency: consistencyByMember({
+      periods: analyticsRepository.membershipPeriodsInRange(range.fromIso, range.toIso),
+      visitDays: analyticsRepository.visitDaysInRange(range.fromIso, range.toIso),
+      fromDate: range.fromDate,
+      toDate: range.toDate,
+      todayDate,
+    }),
     attendance: {
       byHour,
       byDay: fillDays(analyticsRepository.checkInsByDay(range.fromIso, range.toIso), range, { visits: 0, visitors: 0 }),
