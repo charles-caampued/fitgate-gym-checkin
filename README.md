@@ -84,7 +84,7 @@ FitGate is a Progressive Web App, so it can be installed like an app from the li
 
 The full architecture page, with users, hosting, frontend, backend, data and external layers, statuses, the deployment pipeline, two runtime flows and the AI-slop comparison, is at **`/architecture`** in the running app and in [`docs/architecture.html`](docs/architecture.html). Details: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-![FitGate architecture overview](docs/diagrams/architecture.png)
+![FitGate architecture overview: six layers with status](docs/diagrams/architecture-layers.svg)
 
 ```
 src/

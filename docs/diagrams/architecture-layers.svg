@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 940" role="img" aria-labelledby="t d">
+<title id="t">FitGate system architecture: layers and status</title>
+<desc id="d">Six layers from top to bottom: Users, Hosting and delivery, Frontend, Backend, Data, and External APIs. Each box shows its status: Live, Inactive or Simulated.</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c9096"/></marker></defs>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}</style>
+<rect x="20" y="20" width="960" height="100" rx="12" fill="#ffffff" stroke="#d0d3d8"/>
+<text x="40" y="62" font-size="16" font-weight="700" fill="#111214">Users</text>
+<text x="40" y="82" font-size="12" fill="#55595f">Roles enforced on the server</text>
+<rect x="230" y="37" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="242" y="59" font-size="13" font-weight="700" fill="#111214">Owner</text>
+<text x="242" y="77" font-size="11" fill="#55595f">Analytics, prices, settings</text>
+<text x="242" y="93" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="412" y="37" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="424" y="59" font-size="13" font-weight="700" fill="#111214">Front-desk staff</text>
+<text x="424" y="77" font-size="11" fill="#55595f">Check-in, walk-ins, cash</text>
+<text x="424" y="93" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="594" y="37" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="606" y="59" font-size="13" font-weight="700" fill="#111214">Member</text>
+<text x="606" y="77" font-size="11" fill="#55595f">QR card, GCash, status</text>
+<text x="606" y="93" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="776" y="37" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="788" y="59" font-size="13" font-weight="700" fill="#111214">Visitor</text>
+<text x="788" y="77" font-size="11" fill="#55595f">Plans and live crowd count</text>
+<text x="788" y="93" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<line x1="500" y1="124" x2="500" y2="166" stroke="#8c9096" stroke-width="2" marker-end="url(#arr)"/>
+<text x="516" y="150" font-size="12" fill="#55595f">HTTPS · HTML pages and JSON</text>
+<rect x="20" y="170" width="960" height="100" rx="12" fill="#ffffff" stroke="#d0d3d8"/>
+<text x="40" y="212" font-size="16" font-weight="700" fill="#111214">Hosting and delivery</text>
+<text x="40" y="232" font-size="12" fill="#55595f">Render · GitHub · static files</text>
+<rect x="230" y="187" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="242" y="209" font-size="13" font-weight="700" fill="#111214">Render web service</text>
+<text x="242" y="227" font-size="11" fill="#55595f">render.yaml, /healthz</text>
+<text x="242" y="243" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="412" y="187" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="424" y="209" font-size="13" font-weight="700" fill="#111214">GitHub repository</text>
+<text x="424" y="227" font-size="11" fill="#55595f">Branches and pull requests</text>
+<text x="424" y="243" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="594" y="187" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="606" y="209" font-size="13" font-weight="700" fill="#111214">Static assets</text>
+<text x="606" y="227" font-size="11" fill="#55595f">public/, gzip, versioned URLs</text>
+<text x="606" y="243" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<line x1="500" y1="274" x2="500" y2="316" stroke="#8c9096" stroke-width="2" marker-end="url(#arr)"/>
+<text x="516" y="300" font-size="12" fill="#55595f">Browser requests · same origin · strict CSP</text>
+<rect x="20" y="320" width="960" height="100" rx="12" fill="#ffffff" stroke="#d0d3d8"/>
+<text x="40" y="362" font-size="16" font-weight="700" fill="#111214">Frontend</text>
+<text x="40" y="382" font-size="12" fill="#55595f">views/ · public/</text>
+<rect x="230" y="337" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="242" y="359" font-size="13" font-weight="700" fill="#111214">EJS pages</text>
+<text x="242" y="377" font-size="11" fill="#55595f">Public, member, desk, owner</text>
+<text x="242" y="393" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="412" y="337" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="424" y="359" font-size="13" font-weight="700" fill="#111214">Tailwind CSS</text>
+<text x="424" y="377" font-size="11" fill="#55595f">Built by scripts/build.js</text>
+<text x="424" y="393" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="594" y="337" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="606" y="359" font-size="13" font-weight="700" fill="#111214">GSAP 3D scenes</text>
+<text x="606" y="377" font-size="11" fill="#55595f">Lazy-loaded, reduced motion</text>
+<text x="606" y="393" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="776" y="337" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="788" y="359" font-size="13" font-weight="700" fill="#111214">Chart.js · scanner</text>
+<text x="788" y="377" font-size="11" fill="#55595f">Charts and camera QR scan</text>
+<text x="788" y="393" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<line x1="500" y1="424" x2="500" y2="466" stroke="#8c9096" stroke-width="2" marker-end="url(#arr)"/>
+<text x="516" y="450" font-size="12" fill="#55595f">fetch · JSON with CSRF token · form posts</text>
+<rect x="20" y="470" width="960" height="100" rx="12" fill="#ffffff" stroke="#d0d3d8"/>
+<text x="40" y="512" font-size="16" font-weight="700" fill="#111214">Backend</text>
+<text x="40" y="532" font-size="12" fill="#55595f">Express 4 · src/</text>
+<rect x="230" y="487" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="242" y="509" font-size="13" font-weight="700" fill="#111214">Middleware</text>
+<text x="242" y="527" font-size="11" fill="#55595f">helmet, sessions, CSRF, roles</text>
+<text x="242" y="543" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="412" y="487" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="424" y="509" font-size="13" font-weight="700" fill="#111214">Routes</text>
+<text x="424" y="527" font-size="11" fill="#55595f">Pages, /api, Xendit webhook</text>
+<text x="424" y="543" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="594" y="487" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="606" y="509" font-size="13" font-weight="700" fill="#111214">Controllers</text>
+<text x="606" y="527" font-size="11" fill="#55595f">Thin request handlers</text>
+<text x="606" y="543" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="776" y="487" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="788" y="509" font-size="13" font-weight="700" fill="#111214">Services</text>
+<text x="788" y="527" font-size="11" fill="#55595f">Memberships, payments, visits</text>
+<text x="788" y="543" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<line x1="500" y1="574" x2="500" y2="616" stroke="#8c9096" stroke-width="2" marker-end="url(#arr)"/>
+<text x="516" y="600" font-size="12" fill="#55595f">SQL · prepared statements · transactions</text>
+<rect x="20" y="620" width="960" height="100" rx="12" fill="#ffffff" stroke="#d0d3d8"/>
+<text x="40" y="662" font-size="16" font-weight="700" fill="#111214">Data</text>
+<text x="40" y="682" font-size="12" fill="#55595f">SQLite · better-sqlite3</text>
+<rect x="230" y="637" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="242" y="659" font-size="13" font-weight="700" fill="#111214">Core tables</text>
+<text x="242" y="677" font-size="11" fill="#55595f">users, memberships, payments</text>
+<text x="242" y="693" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="412" y="637" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="424" y="659" font-size="13" font-weight="700" fill="#111214">Visits and logs</text>
+<text x="424" y="677" font-size="11" fill="#55595f">attendance, audit, events</text>
+<text x="424" y="693" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="594" y="637" width="170" height="66" rx="8" fill="#fbefd6" stroke="#8a5a00" stroke-dasharray="5 4"/>
+<text x="606" y="659" font-size="13" font-weight="700" fill="#111214">Persistent disk</text>
+<text x="606" y="677" font-size="11" fill="#55595f">Reseeded on each Render start</text>
+<text x="606" y="693" font-size="10" font-weight="700" fill="#6b4500">INACTIVE</text>
+<line x1="500" y1="724" x2="500" y2="766" stroke="#8c9096" stroke-width="2" marker-end="url(#arr)"/>
+<text x="516" y="750" font-size="12" fill="#55595f">HTTPS from the server only · no keys in the browser</text>
+<rect x="20" y="770" width="960" height="100" rx="12" fill="#ffffff" stroke="#d0d3d8"/>
+<text x="40" y="812" font-size="16" font-weight="700" fill="#111214">External APIs</text>
+<text x="40" y="832" font-size="12" fill="#55595f">Called from the server only</text>
+<rect x="230" y="787" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="242" y="809" font-size="13" font-weight="700" fill="#111214">Xendit GCash</text>
+<text x="242" y="827" font-size="11" fill="#55595f">Test mode, verified webhook</text>
+<text x="242" y="843" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="412" y="787" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="424" y="809" font-size="13" font-weight="700" fill="#111214">goQR</text>
+<text x="424" y="827" font-size="11" fill="#55595f">Member-card QR, local fallback</text>
+<text x="424" y="843" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="594" y="787" width="170" height="66" rx="8" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="606" y="809" font-size="13" font-weight="700" fill="#111214">QuickChart</text>
+<text x="606" y="827" font-size="11" fill="#55595f">Peak-hour chart image</text>
+<text x="606" y="843" font-size="10" font-weight="700" fill="#2d5a14">LIVE</text>
+<rect x="776" y="787" width="170" height="66" rx="8" fill="#e1ecf9" stroke="#1f5fa8"/>
+<text x="788" y="809" font-size="13" font-weight="700" fill="#111214">GCash simulator</text>
+<text x="788" y="827" font-size="11" fill="#55595f">Development stand-in only</text>
+<text x="788" y="843" font-size="10" font-weight="700" fill="#174a86">SIMULATED</text>
+<rect x="40" y="891" width="18" height="18" rx="4" fill="#e6f3dc" stroke="#3f7d1e"/>
+<text x="66" y="905" font-size="12" fill="#111214"><tspan font-weight="700">Live</tspan> · Built and running</text>
+<rect x="340" y="891" width="18" height="18" rx="4" fill="#fbefd6" stroke="#8a5a00" stroke-dasharray="5 4"/>
+<text x="366" y="905" font-size="12" fill="#111214"><tspan font-weight="700">Inactive</tspan> · Set up, not switched on</text>
+<rect x="640" y="891" width="18" height="18" rx="4" fill="#e1ecf9" stroke="#1f5fa8"/>
+<text x="666" y="905" font-size="12" fill="#111214"><tspan font-weight="700">Simulated</tspan> · Stands in for a real service</text>
+</svg>
